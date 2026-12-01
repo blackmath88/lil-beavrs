@@ -17,13 +17,14 @@ export function explore(state: Case, at: number) {
         : excluded.includes(asset)
           ? "excluded"
           : "unknown";
-      return { asset, scope, roles, conflictingRoles: roles.length > 1, records };
+      return { asset, scope, roles, conflictingRoles: new Set(records.filter(row => row.adapter !== "nmap-xml" && row.role !== "unclassified").map(row => row.role)).size > 1, records };
     }),
     sourceReportedRelationships: state.observations.flatMap((row) =>
       row.dependency === null
         ? []
         : [
             {
+              ...(row.relation && { relation: row.relation }),
               from: row.asset,
               dependency: row.dependency,
               source: row.source,

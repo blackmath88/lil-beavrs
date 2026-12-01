@@ -1,0 +1,184 @@
+{
+  "format": "reed-register/v1",
+  "records": [
+    {
+      "id": "reg-api",
+      "subject": "catalog-api",
+      "role": "api",
+      "category": "interface",
+      "note": "Collections register lists the catalogue API under Platform Engineering.",
+      "recordedAt": 1796036400000,
+      "link": {
+        "kind": "owned-by",
+        "target": "platform"
+      },
+      "exposure": "internal-intended",
+      "hostname": "catalog-api.reed.example"
+    },
+    {
+      "id": "reg-public",
+      "subject": "public-catalog",
+      "role": "application",
+      "category": "application",
+      "note": "Public catalogue serves the institution’s approved collection index.",
+      "recordedAt": 1796036400000,
+      "link": {
+        "kind": "depends-on",
+        "target": "catalog-api"
+      },
+      "exposure": "public-intended",
+      "hostname": "public-catalog.reed.example"
+    },
+    {
+      "id": "reg-public-owner",
+      "subject": "public-catalog",
+      "role": "application",
+      "category": "application",
+      "note": "Collections curates the public catalogue.",
+      "recordedAt": 1796036400000,
+      "link": {
+        "kind": "owned-by",
+        "target": "collections"
+      }
+    },
+    {
+      "id": "reg-storage",
+      "subject": "catalog-api",
+      "role": "api",
+      "category": "interface",
+      "note": "The API reads collection records from the catalogue store.",
+      "recordedAt": 1796036400000,
+      "link": {
+        "kind": "depends-on",
+        "target": "catalog-store"
+      }
+    },
+    {
+      "id": "reg-login",
+      "subject": "catalog-api",
+      "role": "api",
+      "category": "interface",
+      "note": "The API register names Identity Hub as its identity provider.",
+      "recordedAt": 1796036400000,
+      "link": {
+        "kind": "authenticates-with",
+        "target": "identity-hub"
+      }
+    },
+    {
+      "id": "reg-catalog-store",
+      "subject": "catalog-store",
+      "role": "archive",
+      "category": "service",
+      "note": "Platform Engineering maintains the catalogue store.",
+      "recordedAt": 1796036400000,
+      "link": {
+        "kind": "owned-by",
+        "target": "platform"
+      },
+      "exposure": "internal-intended"
+    },
+    {
+      "id": "reg-identity",
+      "subject": "identity-hub",
+      "role": "identity",
+      "category": "identity",
+      "note": "Identity Hub supports staff sign-in.",
+      "recordedAt": 1796036400000,
+      "link": {
+        "kind": "owned-by",
+        "target": "platform"
+      },
+      "exposure": "internal-intended"
+    },
+    {
+      "id": "reg-collections",
+      "subject": "collections",
+      "role": "department",
+      "category": "department",
+      "note": "Collections stewards the catalogue and reading-room exhibits.",
+      "recordedAt": 1796036400000
+    },
+    {
+      "id": "reg-platform",
+      "subject": "platform",
+      "role": "department",
+      "category": "department",
+      "note": "Platform Engineering operates shared institute services.",
+      "recordedAt": 1796036400000
+    },
+    {
+      "id": "reg-assistant",
+      "subject": "reference-assistant",
+      "role": "ai",
+      "category": "application",
+      "note": "The reference assistant uses a catalogue tool interface.",
+      "recordedAt": 1796036400000,
+      "link": {
+        "kind": "depends-on",
+        "target": "reference-mcp"
+      },
+      "exposure": "internal-intended"
+    },
+    {
+      "id": "reg-mcp",
+      "subject": "reference-mcp",
+      "role": "mcp",
+      "category": "interface",
+      "note": "The MCP catalogue interface reads from the internal catalogue API.",
+      "recordedAt": 1796036400000,
+      "link": {
+        "kind": "depends-on",
+        "target": "catalog-api"
+      },
+      "exposure": "internal-intended",
+      "hostname": "reference-mcp.reed.example"
+    },
+    {
+      "id": "reg-print",
+      "subject": "public-catalog",
+      "role": "application",
+      "category": "application",
+      "note": "Paperworks fulfils print-on-demand requests. Processing is outside this case.",
+      "recordedAt": 1796036400000,
+      "link": {
+        "kind": "depends-on",
+        "target": "paperworks"
+      }
+    },
+    {
+      "id": "reg-vendor",
+      "subject": "paperworks",
+      "role": "vendor",
+      "category": "third-party",
+      "note": "Excluded publishing supplier.",
+      "recordedAt": 1796036400000
+    },
+    {
+      "id": "reg-legacy",
+      "subject": "reference-mcp",
+      "role": "mcp",
+      "category": "interface",
+      "note": "A migration sheet references a bridge. Ownership evidence is missing.",
+      "recordedAt": 1796036400000,
+      "link": {
+        "kind": "connects-to",
+        "target": "legacy-bridge"
+      }
+    },
+    {
+      "id": "reg-api",
+      "subject": "catalog-api",
+      "role": "api",
+      "category": "interface",
+      "note": "Collections register lists the catalogue API under Platform Engineering.",
+      "recordedAt": 1796036400000,
+      "link": {
+        "kind": "owned-by",
+        "target": "platform"
+      },
+      "exposure": "internal-intended",
+      "hostname": "catalog-api.reed.example"
+    }
+  ]
+}

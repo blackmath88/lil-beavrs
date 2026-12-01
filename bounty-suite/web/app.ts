@@ -62,7 +62,7 @@ function inspector(s:Snapshot,panel:HTMLElement){
   for(const row of asset.records)panel.append(el("div","record"+(row.evidence===evidence?" selected":""),button(row.evidence,()=>{evidence=row.evidence;inspector(s,panel);renderAssistant(s);},"link"),el("strong","",row.source),el("p","",row.note),el("small","mono",row.observedAt ? date(row.observedAt):"Capture time unavailable")));
   const edges=s.explorer.sourceReportedRelationships.filter(r=>r.from===selected || r.dependency===selected);
   panel.append(el("h3","","Source-reported relationships"));
-  for(const edge of edges)panel.append(el("div","record",assetLink(edge.from===selected?edge.dependency:edge.from),el("p","mono",edge.evidence)));
+  for(const edge of edges)panel.append(el("div","record",assetLink(edge.from===selected?edge.dependency:edge.from),el("p","mono",(edge.relation ?? "linked to")+" · "+edge.evidence)));
   if(!edges.length)panel.append(el("p","quiet","None recorded."));
   panel.append(el("h3","","Reviewed claims and questions"));
   const reviewed=s.explorer.proposals.filter(p=>p.proposal.asset===selected && p.decision?.verdict==="accept");
@@ -107,7 +107,7 @@ function pageBody(s:Snapshot,page:string):HTMLElement {
     case "Plans and decisions":return sheet("Proposal reviews",table(["Proposal","Evidence","Decision"],x.proposals.map(p=>[p.proposal.kind,p.proposal.evidence,p.decision?.verdict??"Pending"])));
     case "Journal":return sheet("Event journal",table(["Sequence","Recorded","Event","Detail"],s.journal.map(e=>[String(e.seq),date(e.at),e.kind,e.detail])));
     case "Reports":return sheet("Reviewed draft",el("pre","",JSON.stringify(r,null,2)));
-    default:return sheet("Offline capabilities",el("p","","Case import, evidence review and report projection."));
+    default:return sheet("Offline import adapters",table(["Adapter","Input contract","Provenance","Limits",""],s.adapters.map(a=>[a.name,a.inputSchema,a.provenance,a.limitations,button("Import fixture",()=>void act({action:"import",adapter:a.id},"Fixture imported."))])));
   }
 }
 function render(){

@@ -21,3 +21,7 @@ The existing file store serializes operations with a case-directory lock. Sequen
 ## Checkpoint B · local institution explorer
 
 The browser consumes a read-only journal projection through a loopback-only HTTP server. Foldkit renders navigation; Cytoscape renders the graph. Scope, evidence, review and action admission remain server-side. A Chrome smoke check opened the original P0 fixture, mounted the graph and traced its relationship to the inspector. The local package built and typechecked, and all six original kernel tests passed.
+
+## Checkpoint C · recorded imports
+
+The workbench opens one atomic batch through the P0 store and reducer. Four adapters normalize the bundled recordings into 17 distinct observations and ten shared asset identifiers. Four adapter tests passed, including duplicate timestamps, explicit exclusions, strict source decoding and XML DTD rejection. Capability metadata is available in the browser. The inspected upstream versions and serialization limits are in [the compatibility matrix](WORKBENCH-COMPATIBILITY.md).
