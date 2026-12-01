@@ -9,7 +9,8 @@
     "demo": "node demo.ts",
     "case": "node cli.ts",
     "build": "esbuild web/app.ts --bundle --minify --format=esm --outfile=dist/app.js",
-    "workbench": "npm run build && node server.ts"
+    "workbench": "npm run build && node server.ts",
+    "test:browser": "npm run build && node scripts/browser.mjs"
   },
   "dependencies": {
     "@effect/platform-browser": "4.1.4",

@@ -2,13 +2,37 @@ import { Schema as S } from "effect";
 
 export const Name = S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,63}$/));
 const ProposalId = S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,65}$/));
-export const Role = S.Literals(["archive", "catalog", "vendor", "department", "application", "api", "service", "identity", "mcp", "ai", "unclassified"]);
-export const Category = S.Literals(["department", "application", "service", "identity", "interface", "third-party"]);
+export const Role = S.Literals([
+  "archive",
+  "catalog",
+  "vendor",
+  "department",
+  "application",
+  "api",
+  "service",
+  "identity",
+  "mcp",
+  "ai",
+  "unclassified",
+]);
+export const Category = S.Literals([
+  "department",
+  "application",
+  "service",
+  "identity",
+  "interface",
+  "third-party",
+]);
 export const Relation = S.Literals(["owned-by", "depends-on", "authenticates-with", "connects-to"]);
-export const Exposure = S.Literals(["public-intended", "internal-intended", "reported-public", "unknown"]);
+export const Exposure = S.Literals([
+  "public-intended",
+  "internal-intended",
+  "reported-public",
+  "unknown",
+]);
 export const Hostname = S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,62}\.reed\.example$/));
 export const AdapterId = S.Literals(["generic-json", "manual", "oam-fqdn", "nmap-xml"]);
-export const Timestamp = S.Int.check(S.isBetween({minimum: 0, maximum: 8_640_000_000_000_000}));
+export const Timestamp = S.Int.check(S.isBetween({ minimum: 0, maximum: 8_640_000_000_000_000 }));
 export const Reading = S.Struct({
   evidence: Name,
   asset: Name,
@@ -23,6 +47,9 @@ export const Reading = S.Struct({
   adapter: S.optionalKey(AdapterId),
 });
 export type Reading = typeof Reading.Type;
+// Transport inventory describes a service endpoint; an FQDN object carries no role assertion.
+export const assertsRole = (row: Reading) =>
+  row.adapter !== "nmap-xml" && row.role !== "unclassified";
 export const Inventory = S.Struct({
   format: S.Literal("fictional-inventory/v1"),
   source: Name,
@@ -39,7 +66,11 @@ export const evidenceLimit = 8;
 export const Proposal = S.Union([
   S.Struct({ ...common, kind: S.Literal("classify"), role: Role }),
   S.Struct({ ...common, kind: S.Literal("relationship"), dependency: Name }),
-  S.Struct({ ...common, kind: S.Literal("question"), topic: S.Literals(["confirm-role", "confirm-exposure"]) }),
+  S.Struct({
+    ...common,
+    kind: S.Literal("question"),
+    topic: S.Literals(["confirm-role", "confirm-exposure"]),
+  }),
   S.Struct({
     ...common,
     kind: S.Literal("summary"),

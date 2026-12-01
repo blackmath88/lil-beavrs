@@ -1,5 +1,12 @@
 import { Equal, Schema } from "effect";
-import { Entry, strict, type Event, type Proposal, type Reading } from "./contracts.ts";
+import {
+  assertsRole,
+  Entry,
+  strict,
+  type Event,
+  type Proposal,
+  type Reading,
+} from "./contracts.ts";
 
 type Open = Extract<Event, { type: "open" }>;
 type Review = Extract<Event, { type: "review" }>;
@@ -34,17 +41,33 @@ export function validateProposal(state: Case, proposal: Proposal, at: number) {
   if (proposal.kind === "question" && proposal.topic === "confirm-exposure")
     requireThat(row.exposure === "reported-public", "Question lacks public exposure evidence");
   if (proposal.kind === "summary") {
-    requireThat(proposal.citations[0] === row.evidence, "Summary must start with selected evidence");
-    requireThat(new Set(proposal.citations).size === proposal.citations.length, "Repeated citation");
+    requireThat(
+      proposal.citations[0] === row.evidence,
+      "Summary must start with selected evidence",
+    );
+    requireThat(
+      new Set(proposal.citations).size === proposal.citations.length,
+      "Repeated citation",
+    );
     for (const ref of proposal.citations) {
       const cited = state.observations.find((r) => r.evidence === ref);
       requireThat(cited && admitted(state, cited.asset, at), "Summary evidence unavailable");
-      requireThat(proposal.focus === "case" || cited.asset === row.asset, "Asset summary crosses subjects");
+      requireThat(
+        proposal.focus === "case" || cited.asset === row.asset,
+        "Asset summary crosses subjects",
+      );
     }
   }
   if (proposal.kind === "contradiction") {
     const other = state.observations.find((r) => r.evidence === proposal.otherEvidence);
-    requireThat(other && other.asset === row.asset && other.role !== row.role, "No conflicting role evidence");
+    requireThat(
+      other &&
+        assertsRole(row) &&
+        assertsRole(other) &&
+        other.asset === row.asset &&
+        other.role !== row.role,
+      "No conflicting role evidence",
+    );
   }
 }
 
@@ -69,7 +92,10 @@ export function reduce(state: Case | undefined, input: unknown): Case {
         const observation = { ...row, source: event.inventory.source };
         const previous = byId.get(row.evidence);
         if (previous) {
-          requireThat(Equal.equals(previous, observation), "Evidence ID reused with different contents");
+          requireThat(
+            Equal.equals(previous, observation),
+            "Evidence ID reused with different contents",
+          );
         } else byId.set(row.evidence, observation);
       }
       return { ...next, observations: [...byId.values()] };
@@ -95,19 +121,26 @@ export function replay(entries: readonly unknown[]) {
 /** Render statements from retained records; a provider supplies only typed fields and citations. */
 export function describeProposal(state: Case, p: Proposal): string {
   switch (p.kind) {
-    case "classify": return `The source for ${p.evidence} lists ${p.asset} as ${p.role}.`;
-    case "relationship": return `Record ${p.evidence} links ${p.asset} to ${p.dependency}.`;
-    case "question": return p.topic === "confirm-exposure" ? `Was the reported public exposure of ${p.asset} intended?` : `Which role should the inventory record for ${p.asset}?`;
+    case "classify":
+      return `The source for ${p.evidence} lists ${p.asset} as ${p.role}.`;
+    case "relationship":
+      return `Record ${p.evidence} links ${p.asset} to ${p.dependency}.`;
+    case "question":
+      return p.topic === "confirm-exposure"
+        ? `Was the reported public exposure of ${p.asset} intended?`
+        : `Which role should the inventory record for ${p.asset}?`;
     case "contradiction": {
-      const first = state.observations.find(r => r.evidence === p.evidence);
-      const second = state.observations.find(r => r.evidence === p.otherEvidence);
+      const first = state.observations.find((r) => r.evidence === p.evidence);
+      const second = state.observations.find((r) => r.evidence === p.otherEvidence);
       return `Records for ${p.asset} disagree on role: ${first?.role} (${p.evidence}) and ${second?.role} (${p.otherEvidence}).`;
     }
     case "summary":
-      return p.citations.map(ref => {
-        const row = state.observations.find(r => r.evidence === ref);
-        return row ? `${row.source} records ${row.asset} as ${row.role} (${ref}).` : "";
-      }).join(" ");
+      return p.citations
+        .map((ref) => {
+          const row = state.observations.find((r) => r.evidence === ref);
+          return row ? `${row.source} records ${row.asset} as ${row.role} (${ref}).` : "";
+        })
+        .join(" ");
   }
 }
 
@@ -122,22 +155,37 @@ export function report(state: Case) {
     institution: state.opened.institution,
     revision: state.seq,
     scope: state.opened.scope,
-    objective: "Reconcile the institution inventory and identify questions requiring operator review.",
-    sources: [...new Set(state.observations.map(row => row.source))].map(source => ({
-      source, evidence: state.observations.filter(row => row.source === source).map(row => row.evidence),
+    objective:
+      "Reconcile the institution inventory and identify questions requiring operator review.",
+    sources: [...new Set(state.observations.map((row) => row.source))].map((source) => ({
+      source,
+      evidence: state.observations
+        .filter((row) => row.source === source)
+        .map((row) => row.evidence),
     })),
-    reviewedClaims: accepted.filter(p => p.kind !== "question").map(p => ({
-      proposal: p.id, text: describeProposal(state, p),
-      evidence: p.kind === "summary" ? p.citations : p.kind === "contradiction" ? [p.evidence, p.otherEvidence] : [p.evidence],
-    })),
+    reviewedClaims: accepted
+      .filter((p) => p.kind !== "question")
+      .map((p) => ({
+        proposal: p.id,
+        text: describeProposal(state, p),
+        evidence:
+          p.kind === "summary"
+            ? p.citations
+            : p.kind === "contradiction"
+              ? [p.evidence, p.otherEvidence]
+              : [p.evidence],
+      })),
     limitations: [
       "Sources are synthetic, recorded inputs. Scope and source timestamps constrain interpretation.",
       "Presence in inventory establishes neither permission nor a vulnerability.",
     ],
-    suggestedRemediation: accepted.filter(p => p.kind === "contradiction").map(p => ({
-      text: `Ask the inventory owner to reconcile the two recorded roles for ${p.asset}.`,
-      evidence: [p.evidence, p.otherEvidence], proposal: p.id,
-    })),
+    suggestedRemediation: accepted
+      .filter((p) => p.kind === "contradiction")
+      .map((p) => ({
+        text: `Ask the inventory owner to reconcile the two recorded roles for ${p.asset}.`,
+        evidence: [p.evidence, p.otherEvidence],
+        proposal: p.id,
+      })),
     assets: [...assets],
     sourceReported: state.observations,
     observed: [], // The inventory records what its publisher said. There is no observation instrument.
@@ -146,7 +194,7 @@ export function report(state: Case) {
       .filter((p) => p.kind === "question")
       .map((p) => ({
         ...p,
-        text: describeProposal(state,p),
+        text: describeProposal(state, p),
       })),
     decisions: state.decisions,
   };

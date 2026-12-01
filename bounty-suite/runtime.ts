@@ -1,5 +1,12 @@
 import { Effect, Schema } from "effect";
-import { Proposal, evidenceLimit, strict, type Event, type Reading } from "./contracts.ts";
+import {
+  assertsRole,
+  Proposal,
+  evidenceLimit,
+  strict,
+  type Event,
+  type Reading,
+} from "./contracts.ts";
 import { admitted, validateProposal, type Case } from "./kernel.ts";
 
 export const capabilityList = [
@@ -131,7 +138,11 @@ function project(state: Case, capability: Capability, evidence: string, at: numb
     for (const record of state.observations) {
       if (record.evidence === evidence || !admitted(state, record.asset, at)) continue;
       if (capability !== "case-summariser" && record.asset !== row.asset) continue;
-      if (capability === "contradiction-identifier" && record.role === row.role) continue;
+      if (
+        capability === "contradiction-identifier" &&
+        (!assertsRole(record) || !assertsRole(row) || record.role === row.role)
+      )
+        continue;
       related.push(sample(record));
       if (capability === "contradiction-identifier" || related.length === evidenceLimit - 1) break;
     }

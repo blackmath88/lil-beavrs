@@ -30,7 +30,7 @@ const AssetRecord = S.Struct({
 const Generic = S.Struct({ format: S.Literal("reed-register/v1"), records: S.Array(AssetRecord) });
 const Manual = S.Struct({ format: S.Literal("reed-note/v1"), observation: AssetRecord });
 const Fqdn = S.Struct({ name: Hostname });
-const Receipt = S.Struct({ evidence: Name, observedAt: Timestamp, source: Name });
+export const Receipt = S.Struct({ evidence: Name, observedAt: Timestamp, source: Name });
 export type Receipt = typeof Receipt.Type;
 
 type Id = typeof AdapterId.Type;
