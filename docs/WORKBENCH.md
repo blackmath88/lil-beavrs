@@ -17,3 +17,7 @@ flowchart LR
 ```
 
 The existing file store serializes operations with a case-directory lock. Sequence numbers and recorded event times drive replay. The reducer verifies expiry, included subjects, evidence and proposal support at write time and again on acceptance. Imported rows may mention excluded or unknown assets. Acceptance cannot grant scope. Erasure removes the journal, draft and staging file. P0 shipped a terminal projection, three roles and two fixture providers; it had no browser, timestamped source observations or multi-format registry.
+
+## Checkpoint B · local institution explorer
+
+The browser consumes a read-only journal projection through a loopback-only HTTP server. Foldkit renders navigation; Cytoscape renders the graph. Scope, evidence, review and action admission remain server-side. A Chrome smoke check opened the original P0 fixture, mounted the graph and traced its relationship to the inspector. The local package built and typechecked, and all six original kernel tests passed.
