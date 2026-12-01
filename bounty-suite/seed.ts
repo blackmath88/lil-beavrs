@@ -1,3 +1,4 @@
+import { bindSyntheticPolicy } from "./engagement.ts";
 import { readFileSync } from "node:fs";
 import { adapters, parseRecording } from "./adapters.ts";
 import type { Event } from "./contracts.ts";
@@ -33,6 +34,7 @@ export function seedEvents(now: number): [Event, ...Event[]] {
   return [
     {
       type: "open",
+    authority:bindSyntheticPolicy("workbench"),
       institution: "reed-institute",
       scope: {
         included: [
