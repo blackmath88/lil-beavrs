@@ -43,13 +43,23 @@ export function serve(directory: string, port: number) {
     const path = req.url ?? "";
     try {
       if (req.method === "GET" && path === "/api/case") return json(200, app.snapshot());
-      if (req.method === "POST" && path === "/api/case") {
+      if (req.method === "GET" && path === "/api/retention") return json(200, app.recovery());
+      if (
+        req.method === "POST" &&
+        ["/api/case", "/api/admission", "/api/retention"].includes(path)
+      ) {
         if (
           req.headers.origin !== "http://" + host ||
           req.headers["content-type"] !== "application/json"
         )
           return json(403, "Same-origin JSON required");
-        return json(200, app.apply(await body(req)));
+        const input = await body(req);
+        if (path === "/api/admission") return json(200, app.preview(input));
+        if (path === "/api/retention") {
+          app.eraseInvalid(input);
+          return json(200, null);
+        }
+        return json(200, app.apply(input));
       }
       if (req.method === "GET" && Object.hasOwn(files, path)) {
         const [file, type] = files[path as keyof typeof files];

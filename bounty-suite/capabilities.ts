@@ -1,4 +1,4 @@
-import {routeMock} from "./routing.ts";
+import { routeMock } from "./routing.ts";
 import { decisionContext } from "./engagement.ts";
 import { Effect, Schema } from "effect";
 import { Inventory, Proposal, strict, type Event } from "./contracts.ts";
@@ -33,12 +33,17 @@ export const fixtureClassifier: Reasoner = (input) =>
   });
 
 export function reason(state: Case, evidence: string, at: number, provider: Reasoner = baseline) {
+  if (provider !== baseline && provider !== fixtureClassifier)
+    return Effect.fail(new Error("Unregistered local provider"));
+  return reasonWithLocalMock(state, evidence, at, provider);
+}
+export function reasonWithLocalMock(state: Case, evidence: string, at: number, provider: Reasoner) {
   return Effect.gen(function* () {
     const row = state.observations.find((r) => r.evidence === evidence);
     if (!row || !admitted(state, row.asset, at))
       return yield* Effect.fail(new Error("Unavailable evidence"));
     const { asset, role } = row;
-    const selectedProvider=routeMock(state,at,{mock:provider});
+    const selectedProvider = routeMock(state, at, { mock: provider });
     const raw = yield* selectedProvider({ asset, role, evidence });
     const proposal = yield* Schema.decodeUnknownEffect(Proposal)(raw, strict);
     if (proposal.asset !== asset || proposal.evidence !== evidence)
@@ -48,6 +53,6 @@ export function reason(state: Case, evidence: string, at: number, provider: Reas
       !(proposal.kind === "question" && proposal.topic === "confirm-role")
     )
       return yield* Effect.fail(new Error("Proposal exceeds the single-record role capability"));
-    return { type: "propose", context:decisionContext(state), proposal } satisfies Event;
+    return { type: "propose", context: decisionContext(state), proposal } satisfies Event;
   });
 }

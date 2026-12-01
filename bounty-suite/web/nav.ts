@@ -12,6 +12,7 @@ export const sections = [
   "Journal",
   "Reports",
   "Capabilities",
+  "Authority",
 ] as const;
 export const slug = (s: string) => s.toLowerCase().replaceAll(" ", "-");
 export function navigation() {
@@ -39,7 +40,7 @@ export function navigation() {
                   [
                     h.span(
                       [h.Class("nav-icon")],
-                      [["▦", "◫", "⌘", "◇", "▤", "?", "☷", "≡", "▧", "⊞"][i]],
+                      [["▦", "◫", "⌘", "◇", "▤", "?", "☷", "≡", "▧", "⊞", "⚿"][i]],
                     ),
                     s,
                   ],

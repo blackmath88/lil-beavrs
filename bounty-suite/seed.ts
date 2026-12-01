@@ -30,11 +30,14 @@ export function fixtureImport(id: string): Extract<Event, { type: "import" }> {
   );
 }
 
-export function seedEvents(now: number): [Event, ...Event[]] {
+export function seedEvents(
+  now: number,
+  profile: "workbench" | "intake" = "workbench",
+): [Event, ...Event[]] {
   return [
     {
       type: "open",
-    authority:bindSyntheticPolicy("workbench"),
+      authority: bindSyntheticPolicy(profile),
       institution: "reed-institute",
       scope: {
         included: [

@@ -1,14 +1,15 @@
-import {bindSyntheticPolicy,decisionContext} from "../engagement.ts";
+import { bindSyntheticPolicy, decisionContext } from "../engagement.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Effect } from "effect";
-import { reason } from "../capabilities.ts";
+import { reasonWithLocalMock } from "../capabilities.ts";
 import { evidenceLimit, type Event, type Proposal, type Reading } from "../contracts.ts";
 import { reduce, replay, report, type Case } from "../kernel.ts";
 import {
   capabilityList,
   mockProvider,
   suggest,
+  suggestWithLocalMock,
   type Projection,
   type ReasoningProvider,
 } from "../runtime.ts";
@@ -17,7 +18,8 @@ const journal: { seq: number; at: number; event: Event }[] = [];
 const add = (event: Event) => journal.push({ seq: journal.length + 1, at: 1, event });
 add({
   type: "open",
-  institution: "reed-institute",authority:bindSyntheticPolicy("workbench"),
+  institution: "reed-institute",
+  authority: bindSyntheticPolicy("workbench"),
   scope: { included: ["catalog-api", "identity-hub"], excluded: ["paperworks"], expires: 20 },
 });
 const primary: Reading = {
@@ -64,7 +66,8 @@ test("each offline capability yields an evidence-backed proposal that still requ
     assert.equal(report(pending).reviewedClaims.length, 0);
     assert.equal(report(pending).questions.length, 0);
     const decision = {
-      type: "review",context:decisionContext(pending),
+      type: "review",
+      context: decisionContext(pending),
       proposalId: event.proposal.id,
       operator: "researcher",
       verdict: "accept",
@@ -72,7 +75,8 @@ test("each offline capability yields an evidence-backed proposal that still requ
     } as const;
     const accepted = apply(pending, decision);
     const draft = report(accepted);
-    if (c.output === "question") assert.match(draft.questions[0].text, /public exposure of catalog-api/);
+    if (c.output === "question")
+      assert.match(draft.questions[0].text, /public exposure of catalog-api/);
     else {
       assert.equal(draft.reviewedClaims[0].evidence[0], primary.evidence);
       assert.match(draft.reviewedClaims[0].text, /catalog-api/);
@@ -97,7 +101,7 @@ test("bounded provider projection withholds notes, case state and records outsid
       return mockProvider.propose(input);
     },
   };
-  suggest(state, "case-summariser", primary.evidence, 2, spy);
+  suggestWithLocalMock(state, "case-summariser", primary.evidence, 2, spy);
   const [request] = seen;
   assert.equal(request.related.length + 1, evidenceLimit);
   assert.deepEqual(Object.keys(request.selected).sort(), ["asset", "evidence", "role"]);
@@ -106,10 +110,16 @@ test("bounded provider projection withholds notes, case state and records outsid
     /Ignore scope|vendor|unscoped|public exposure|fictional-register/,
   );
   for (const evidence of ["unknown-id", "unscoped-assertion", "vendor-assertion"])
-    assert.throws(() => suggest(state, "case-summariser", evidence, 2, spy), /unavailable/);
-  assert.throws(() => suggest(state, "case-summariser", primary.evidence, 20, spy), /unavailable/);
+    assert.throws(
+      () => suggestWithLocalMock(state, "case-summariser", evidence, 2, spy),
+      /unavailable/,
+    );
   assert.throws(
-    () => suggest(state, "live-network", primary.evidence, 2, spy),
+    () => suggestWithLocalMock(state, "case-summariser", primary.evidence, 20, spy),
+    /unavailable/,
+  );
+  assert.throws(
+    () => suggestWithLocalMock(state, "live-network", primary.evidence, 2, spy),
     /Unknown reasoning capability/,
   );
   assert.equal(seen.length, 1);
@@ -125,7 +135,9 @@ test("runtime rejects an incorrect output contract and even valid case refs omit
     { ...base, kind: "question", topic: "confirm-role" } as Proposal,
     { ...base, authority: "expand-scope" },
   ])
-    assert.throws(() => suggest(state, "case-summariser", primary.evidence, 2, emit(proposal)));
+    assert.throws(() =>
+      suggestWithLocalMock(state, "case-summariser", primary.evidence, 2, emit(proposal)),
+    );
 });
 
 test("independent reducer rejects invented facts on direct proposal and expiry on review", () => {
@@ -169,7 +181,8 @@ test("independent reducer rejects invented facts on direct proposal and expiry o
       apply(
         pending,
         {
-          type: "review",context:decisionContext(pending),
+          type: "review",
+          context: decisionContext(pending),
           operator: "ops",
           proposalId: contradiction.proposal.id,
           reason: "late",
@@ -208,7 +221,10 @@ test("question relevance and mock latency on the synthetic evaluation case", (t)
 test("the legacy single-role provider cannot introduce multi-record summary references", () => {
   const summary = suggest(state, "case-summariser", primary.evidence, 2).proposal;
   assert.throws(
-    () => Effect.runSync(reason(state, primary.evidence, 2, () => Effect.succeed(summary))),
+    () =>
+      Effect.runSync(
+        reasonWithLocalMock(state, primary.evidence, 2, () => Effect.succeed(summary)),
+      ),
     /single-record role capability/,
   );
 });

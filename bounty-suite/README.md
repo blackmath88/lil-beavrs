@@ -18,7 +18,7 @@ Installation needs the npm registry or a populated npm cache. With dependencies 
 
 ## Work a fictional case from the terminal
 
-From `bounty-suite/`, run these in order. Each command reopens the same private `.reed-case/` directory. The synthetic scope expires 24 hours after initialization. Use a fictional operator name and review reason.
+From `bounty-suite/`, run these in order. Before each review set `REVIEW_TOKEN` to the token from the current inspection. Each command reopens the same private `.reed-case/` directory. The synthetic scope expires 24 hours after initialization. Use a fictional operator name and review reason.
 
 ```sh
 npm run case -- init
@@ -27,8 +27,10 @@ npm run case -- inspect
 npm run case -- propose question reed-b
 npm run case -- propose classify reed-a
 npm run case -- inspect
-npm run case -- review q-reed-b accept reviewer "Resolve conflicting register entries"
-npm run case -- review c-reed-a reject reviewer "Role is disputed"
+npm run case -- inspect  # Copy reviewToken from this inspection
+npm run case -- review "$REVIEW_TOKEN" q-reed-b accept reviewer "Resolve conflicting register entries"
+npm run case -- inspect  # Update REVIEW_TOKEN after the decision
+npm run case -- review "$REVIEW_TOKEN" c-reed-a reject reviewer "Role is disputed"
 npm run case -- replay
 npm run case -- export
 ```
@@ -60,3 +62,5 @@ The report is the only persisted projection. An append invalidates it. Erasure r
 | Little Beaver handoff and lessons | Minimal dependencies into reasoning, typed proposal out, separate deterministic validation and operator decision. |
 
 These are original implementations of the patterns. MCP Lab carries an MIT license. The inspected template and accessibility checkouts had no top-level license file; their implementation code was not copied. The workbench adds a graph and the OAM FQDN subset. Full OAM graph interchange, remote MCP and individual evidence redaction remain deferred. The deletion unit is the whole case.
+
+For engagement selection, admission preview, legacy case inspection and recovery, see the [P3.5 operator guide](../docs/GOVERNANCE.md#operator-guide-and-migration).

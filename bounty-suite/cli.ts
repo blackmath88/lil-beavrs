@@ -1,5 +1,5 @@
-import {previewCapability} from "./registry.ts";
-import {decisionContext} from "./engagement.ts";
+import { previewCapability } from "./registry.ts";
+import { decisionContext } from "./engagement.ts";
 import { existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { Effect } from "effect";
@@ -15,7 +15,7 @@ const usage = `npm run case -- <command>
   import                               Import the bundled synthetic register
   inspect                              Show scope, evidence, conflicts and review status
   propose question|classify EVIDENCE   Queue a proposal for independent review
-  review ID accept|reject OPERATOR REASON
+  review TOKEN ID accept|reject OPERATOR REASON
   preview CAPABILITY [SUBJECT]           Explain current admission without writing
   replay                               Rebuild the report projection from the journal
   export                               Save the reviewed draft in the case directory
@@ -37,16 +37,36 @@ function run([command, ...args]: string[]) {
     store.erase();
     return "Case journal and draft deleted.";
   }
+  if (command === "inspect" && !args.length) {
+    const invalid = store.recovery();
+    if (invalid) return invalid;
+  }
   const state = store.read();
   if (!state) throw new Error("No open case. Run init first.");
+  const generation = state.opened.authority?.generation;
+  const reviewToken = generation ? generation + ":" + state.seq : null;
   switch (command) {
     case "preview":
-      if(args.length===1 || args.length===2)return previewCapability(state,{capability:args[0],...(args[1]&&{subject:args[1]})},Date.now());break;
+      if (args.length === 1 || args.length === 2)
+        return previewCapability(
+          state,
+          { capability: args[0], ...(args[1] && { subject: args[1] }) },
+          Date.now(),
+        );
+      break;
     case "inspect":
-      if (!args.length) return explore(state, Date.now());
+      if (!args.length)
+        return {
+          ...explore(state, Date.now()),
+          reviewToken,
+          authority: state.opened.authority ?? null,
+        };
       break;
     case "import":
-      if (!args.length) return { observations: store.append(reedInventory()).observations.length };
+      if (!args.length)
+        return {
+          observations: store.write([reedInventory()], state.seq, generation).observations.length,
+        };
       break;
     case "propose": {
       const [kind, evidence] = args;
@@ -54,27 +74,30 @@ function run([command, ...args]: string[]) {
       const event = Effect.runSync(
         reason(state, evidence, Date.now(), kind === "classify" ? fixtureClassifier : undefined),
       );
-      store.append(event);
+      store.write([event], state.seq, generation);
       return event.proposal;
     }
     case "review": {
-      const [proposalId, verdict, operator, ...words] = args;
+      const [token, proposalId, verdict, operator, ...words] = args;
+      if (token !== reviewToken)
+        throw new Error("Stale review token. Inspect the case before deciding.");
       if (!words.length || (verdict !== "accept" && verdict !== "reject")) break;
       const event = {
-        type: "review",context:decisionContext(state),
+        type: "review",
+        context: decisionContext(state),
         proposalId,
         verdict,
         operator,
         reason: words.join(" "),
       } as const;
-      store.append(event);
+      store.write([event], state.seq, generation);
       return event;
     }
     case "replay":
       if (!args.length) return report(state);
       break;
     case "export":
-      if (!args.length) return { draft: store.exportDraft() };
+      if (!args.length) return { draft: store.exportDraft(state.seq, generation) };
       break;
   }
   throw new Error(usage);

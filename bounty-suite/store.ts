@@ -1,4 +1,5 @@
-import {requireAdmission} from "./engagement.ts";
+import { randomUUID, createHash } from "node:crypto";
+import { requireAdmission } from "./engagement.ts";
 import {
   existsSync,
   mkdirSync,
@@ -10,7 +11,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
-import { Entry, strict, type Event } from "./contracts.ts";
+import { Entry, strict, Event } from "./contracts.ts";
 import { reduce, replay, report } from "./kernel.ts";
 
 // One dedicated private directory per case. All cooperating readers and writers take the same lock.
@@ -38,14 +39,20 @@ export function caseStore(directory: string, clock: () => number = Date.now) {
     writeFileSync(staging, JSON.stringify(data, null, 2), { mode: 0o600, flush: true });
     renameSync(staging, path);
   }
-  function write(events: readonly [Event, ...Event[]], expected?: number,generation?:string) {
+  function write(events: readonly [Event, ...Event[]], expected?: number, generation?: string) {
     return locked(() => {
       const entries = [...load()];
       if (expected !== undefined && entries.length !== expected)
         throw new Error("Case revision changed");
       let state = replay(entries);
-      if(generation && generation!==state?.opened.authority?.generation)throw new Error("Case generation changed");
-      for (const event of events) {
+      if (generation && generation !== state?.opened.authority?.generation)
+        throw new Error("Case generation changed");
+      for (const requested of events) {
+        if (requested.type === "open") Schema.decodeUnknownSync(Event)(requested, strict);
+        const event =
+          requested.type === "open" && requested.authority
+            ? { ...requested, authority: { ...requested.authority, generation: randomUUID() } }
+            : requested;
         const entry = { seq: entries.length + 1, at: clock(), event };
         state = reduce(state, entry);
         entries.push(entry);
@@ -55,7 +62,31 @@ export function caseStore(directory: string, clock: () => number = Date.now) {
       return state!;
     });
   }
+  function recoveryStatus() {
+    if (!existsSync(journal)) return null;
+    try {
+      replay(load());
+      return null;
+    } catch {
+      const bytes = readFileSync(journal);
+      return {
+        status: "unreadable" as const,
+        bytes: bytes.length,
+        token: createHash("sha256").update(bytes).digest("hex"),
+      };
+    }
+  }
+  function erasePayload() {
+    for (const file of [draft, staging, journal]) rmSync(file, { force: true });
+  }
   return {
+    recovery: () => locked(recoveryStatus),
+    eraseInvalid: (token: string) =>
+      locked(() => {
+        const retained = recoveryStatus();
+        if (!retained || retained.token !== token) throw new Error("Retained case changed");
+        erasePayload();
+      }),
     read: () => locked(() => replay(load())),
     history: () =>
       locked(() => {
@@ -64,21 +95,26 @@ export function caseStore(directory: string, clock: () => number = Date.now) {
       }),
     write,
     append: (event: Event) => write([event]),
-    exportDraft: (expected?:number,generation?:string) =>
+    exportDraft: (expected?: number, generation?: string) =>
       locked(() => {
         const state = replay(load());
         if (!state) throw new Error("No case");
-        if((expected!==undefined && state.seq!==expected)||(generation && state.opened.authority?.generation!==generation))throw new Error("Case changed");
-        requireAdmission(state.opened,"export",clock());
+        if (
+          (expected !== undefined && state.seq !== expected) ||
+          (generation && state.opened.authority?.generation !== generation)
+        )
+          throw new Error("Case changed");
+        requireAdmission(state.opened, "export", clock());
         replace(draft, report(state));
         return draft;
       }),
-    erase: (expected?: number,generation?:string) =>
+    erase: (expected?: number, generation?: string) =>
       locked(() => {
-        if(generation && replay(load())?.opened.authority?.generation!==generation)throw new Error("Case generation changed");
+        if (generation && replay(load())?.opened.authority?.generation !== generation)
+          throw new Error("Case generation changed");
         if (expected !== undefined && load().length !== expected)
           throw new Error("Case revision changed");
-        for (const path of [draft, staging, journal]) rmSync(path, { force: true });
+        erasePayload();
       }),
   };
 }

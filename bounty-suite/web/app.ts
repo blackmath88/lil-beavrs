@@ -119,7 +119,39 @@ async function refresh() {
       render();
     }
   } catch (error) {
+    if (tick !== epoch) return;
     message(String(error));
+    try {
+      const recovery = await (await fetch("/api/retention", { cache: "no-store" })).json();
+      if (recovery?.status === "unreadable" && tick === epoch) {
+        cy?.destroy();
+        cy = undefined;
+        data = null;
+        ready = false;
+        screen.replaceChildren(
+          sheet(
+            "Retained journal cannot be validated",
+            el("p", "", recovery.bytes + " bytes retained. The case projection is unavailable."),
+            button("Erase unreadable case…", async () => {
+              if (!confirm("Erase this unreadable journal and managed report?")) return;
+              try {
+                const r = await fetch("/api/retention", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ token: recovery.token }),
+                });
+                if (!r.ok) throw new Error(String(await r.json()));
+                await refresh();
+              } catch (e) {
+                message(String(e));
+              }
+            }),
+          ),
+        );
+      }
+    } catch {
+      /* A disconnected backend cannot report retention state. */
+    }
   }
 }
 function assetLink(asset: string, ref = "") {
@@ -529,6 +561,8 @@ function importPanel(s: Snapshot) {
         await act(
           {
             action: "recording",
+            session: s.session,
+            revision: s.explorer.revision,
             adapter: adapter.value,
             contents: await file.text(),
             ...(receipt && { receipt }),
@@ -596,6 +630,8 @@ function toolPanel(s: Snapshot) {
         await act(
           {
             action: "tool-recording",
+            session: s.session,
+            revision: s.explorer.revision,
             tool: tool.value,
             capture: {
               asset: asset.value,
@@ -621,10 +657,85 @@ function toolPanel(s: Snapshot) {
     el("div", "btnrow", file, submit),
   );
 }
+function authorityView(s: Snapshot) {
+  const b = s.authority.binding,
+    p = b?.policy;
+  const list = s.authority.available;
+  const op = selectBox(
+    "Preview capability",
+    list.map((c) => [c.id, c.id] as const),
+    "question-generator",
+  );
+  const asset = selectBox(
+    "Preview subject",
+    s.explorer.assets.map((a) => [a.asset, title(a.asset)] as const),
+    s.explorer.assets[0]?.asset ?? "",
+  );
+  const result = el("output", "quiet");
+  const check = button("Preview admission", async () => {
+    try {
+      const response = await fetch("/api/admission", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session: s.session,
+          revision: s.explorer.revision,
+          request: { capability: op.value, subject: asset.value },
+        }),
+      });
+      const verdict = await response.json();
+      result.textContent = response.ok
+        ? (verdict.allowed ? "Allowed · " : "Denied · ") + verdict.reason
+        : String(verdict);
+    } catch (error) {
+      result.textContent = String(error);
+    }
+  });
+  return el(
+    "div",
+    "",
+    sheet(
+      "Engagement authority",
+      p && b
+        ? table(
+            ["Property", "Bound value"],
+            [
+              ["Engagement", p.id + " · revision " + p.revision],
+              ["Authorization", p.status + " · " + p.source],
+              ["Mode", p.mode],
+              ["Effective expiry", date(Math.min(p.validUntil, s.explorer.expires))],
+              ["Included", s.report.scope.included.join(", ")],
+              ["Excluded", s.report.scope.excluded.join(", ")],
+              ["Policy SHA-256", b.digest],
+              ["Generation", b.generation],
+              ["Data handling", p.data.classification + " · transfer " + p.data.transfer],
+              ["Providers", p.providers.join(", ") || "None"],
+              ["Retention", p.retention.unit + " · " + p.retention.until],
+            ],
+          )
+        : el("p", "", "Legacy journal. Local inspection and erasure are available."),
+    ),
+    sheet("Admission preview", el("div", "btnrow", op, asset, check), result),
+    sheet(
+      "Capability registry",
+      table(
+        ["Capability", "Operation", "Contract", "Class eligibility"],
+        list.map((c) => [
+          c.id,
+          c.operation,
+          c.input + " → " + c.output,
+          c.allowed ? "Allowed for eligible subjects" : c.reason,
+        ]),
+      ),
+    ),
+  );
+}
 function pageBody(s: Snapshot, page: string): HTMLElement {
   const x = s.explorer,
     r = s.report;
   switch (page) {
+    case "Authority":
+      return authorityView(s);
     case "Institution Explorer":
       return explorer(s);
     case "Cases":
@@ -803,6 +914,14 @@ function render() {
     lens = "Technology";
     focus = false;
     cutoff = Infinity;
+    const profile = selectBox(
+      "Synthetic engagement",
+      [
+        ["workbench", "Standard investigation"],
+        ["intake", "Recorded intake only"],
+      ],
+      "workbench",
+    );
     screen.replaceChildren(
       el(
         "section",
@@ -814,9 +933,10 @@ function render() {
           "",
           "Open the fictional institution’s inventory to trace recorded relationships, inspect disputed evidence and review proposals.",
         ),
+        profile,
         button(
           "Open synthetic investigation",
-          () => void act({ action: "open" }, "Synthetic case opened."),
+          () => void act({ action: "open", profile: profile.value }, "Synthetic case opened."),
           "primary",
         ),
       ),

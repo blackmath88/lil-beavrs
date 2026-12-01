@@ -17,12 +17,8 @@
     "reference-assistant",
     "reference-mcp"
   ],
-  "excluded": [
-    "paperworks"
-  ],
-  "operations": [
-    "import"
-  ],
+  "excluded": ["paperworks"],
+  "operations": ["import"],
   "mode": "offline-synthetic",
   "data": {
     "classification": "synthetic",

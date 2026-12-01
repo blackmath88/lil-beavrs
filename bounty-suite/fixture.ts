@@ -7,7 +7,7 @@ import type { Event } from "./contracts.ts";
 export function openReedCase(expires: number): Event {
   return {
     type: "open",
-    authority:bindSyntheticPolicy("lesson"),
+    authority: bindSyntheticPolicy("lesson"),
     institution: "reed-institute",
     scope: { included: ["bookroom"], excluded: ["paperworks"], expires },
   };

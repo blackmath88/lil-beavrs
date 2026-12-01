@@ -17,16 +17,8 @@
     "reference-assistant",
     "reference-mcp"
   ],
-  "excluded": [
-    "paperworks"
-  ],
-  "operations": [
-    "import",
-    "reason",
-    "propose",
-    "review",
-    "export"
-  ],
+  "excluded": ["paperworks"],
+  "operations": ["import", "reason", "propose", "review", "export"],
   "mode": "offline-synthetic",
   "data": {
     "classification": "synthetic",
@@ -36,7 +28,5 @@
     "unit": "whole-case",
     "until": "operator-erasure"
   },
-  "providers": [
-    "mock"
-  ]
+  "providers": ["mock"]
 }
