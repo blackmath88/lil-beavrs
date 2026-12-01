@@ -1,0 +1,15 @@
+# P3.5 governance
+
+## Baseline at dfb1ec0
+
+On Node 25.8.2, typecheck, 22 tests, the CLI demo and Chrome verification passed on the merged main revision. Chrome reported zero off-origin requests.
+
+| Entry point | Baseline authority boundary | Gap |
+| --- | --- | --- |
+| CLI init/import/propose/review/export/delete and demo | Local operator and directory lock | Scope was supplied by the open event. Export and legacy reasoners lacked engagement-level admission. |
+| Loopback GET and POST, including file uploads and external proposal intake | Exact Host/Origin, strict commands, session and sequence | Session identified the server process. Direct store callers could skip the HTTP checks. |
+| Inventory parsers and tool recording adapters | Pure format checks, literal notes, no execution | Parser success alone did not establish admission. |
+| Reasoning runtimes | Bounded projection and output checks | Injected providers had no explicit destination or routing policy. |
+| Reducer, replay and store | Sequence, timestamp, scope, evidence and final decision rules | There was no independent policy revision, cross-generation decision binding or distinction between legacy replay and live mutation. |
+
+The threat model covers misleading evidence, hostile proposals, stale decisions, cross-case references, changed policies and accidental disclosure. A local process with filesystem or shell access can rewrite files or act independently of the application. Local attribution and digests do not authenticate a human or establish external consent.
