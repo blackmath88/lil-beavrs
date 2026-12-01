@@ -1,0 +1,22 @@
+{
+  "name": "little-beaver-bounty-suite",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "demo": "node demo.ts",
+    "case": "node cli.ts"
+  },
+  "dependencies": {
+    "effect": "4.1.4"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=24.12.0"
+  }
+}

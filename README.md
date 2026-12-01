@@ -1,6 +1,6 @@
 # 🦫 Little Beaver — Bounty Suite
 
-**Direction (December 2026):** Little Beaver is evolving into an AI-native adaptive case management suite for authorized security investigations. Discovery & Recon is the first module; MCP and API security are proposed specialties. See the [Bounty Suite concept and roadmap](docs/BOUNTY_SUITE_CONCEPT.md). The existing learning platform below remains the controlled teaching and evaluation track. The new suite is not yet implemented.
+**Direction (December 2026):** Little Beaver is evolving into an AI-native adaptive case management suite for authorized security investigations. Discovery & Recon is the first module; MCP and API security are proposed specialties. See the [Bounty Suite concept and roadmap](docs/BOUNTY_SUITE_CONCEPT.md). The existing learning platform below remains the controlled teaching and evaluation track. P0 now runs as a local, synthetic investigation from inventory import through review, replay and deletion. [Run the offline demo and tests](bounty-suite/README.md).
 
 ## Original learning platform
 

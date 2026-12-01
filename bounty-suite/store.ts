@@ -1,0 +1,63 @@
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { Schema } from "effect";
+import { Entry, strict, type Event } from "./contracts.ts";
+import { reduce, replay, report } from "./kernel.ts";
+
+// One dedicated private directory per case. All cooperating readers and writers take the same lock.
+export function caseStore(directory: string, clock: () => number = Date.now) {
+  const journal = join(directory, "journal.json");
+  const draft = join(directory, "report.json");
+  const staging = join(directory, "pending.json");
+  const lock = join(directory, ".busy");
+  function locked<A>(operation: () => A): A {
+    mkdirSync(lock, { mode: 0o700 });
+    try {
+      return operation();
+    } finally {
+      rmdirSync(lock);
+    }
+  }
+  function load() {
+    if (!existsSync(journal)) return [];
+    return Schema.decodeUnknownSync(Schema.Array(Entry))(
+      JSON.parse(readFileSync(journal, "utf8")),
+      strict,
+    );
+  }
+  function replace(path: string, data: unknown) {
+    writeFileSync(staging, JSON.stringify(data, null, 2), { mode: 0o600, flush: true });
+    renameSync(staging, path);
+  }
+  return {
+    read: () => locked(() => replay(load())),
+    append: (event: Event) =>
+      locked(() => {
+        const entries = load();
+        const entry = { seq: entries.length + 1, at: clock(), event };
+        const next = reduce(replay(entries), entry);
+        rmSync(draft, { force: true });
+        replace(journal, [...entries, entry]);
+        return next;
+      }),
+    exportDraft: () =>
+      locked(() => {
+        const state = replay(load());
+        if (!state) throw new Error("No case");
+        replace(draft, report(state));
+        return draft;
+      }),
+    erase: () =>
+      locked(() => {
+        for (const path of [draft, staging, journal]) rmSync(path, { force: true });
+      }),
+  };
+}
