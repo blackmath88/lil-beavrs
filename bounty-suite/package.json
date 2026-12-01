@@ -6,7 +6,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
-    "demo": "node demo.ts"
+    "demo": "node demo.ts",
+    "case": "node cli.ts"
   },
   "dependencies": {
     "effect": "4.1.4"

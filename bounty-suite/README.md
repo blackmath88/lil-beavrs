@@ -12,6 +12,27 @@ npm test
 
 Installation needs the npm registry or a populated npm cache. With dependencies installed, the demo and tests use only local fixtures. The demo creates a private temporary directory for the fictional Reed Institute, imports its register, prints the asset list and reviewed question, writes and reads a JSON draft, reopens the journal, and removes both files. Demo decisions are scripted and attributed to a fixture operator.
 
+## Work a fictional case from the terminal
+
+From `bounty-suite/`, run these in order. Each command reopens the same private `.reed-case/` directory. The synthetic scope expires 24 hours after initialization. Use a fictional operator name and review reason.
+
+```sh
+npm run case -- init
+npm run case -- import
+npm run case -- inspect
+npm run case -- propose question reed-b
+npm run case -- propose classify reed-a
+npm run case -- inspect
+npm run case -- review q-reed-b accept reviewer "Resolve conflicting register entries"
+npm run case -- review c-reed-a reject reviewer "Role is disputed"
+npm run case -- replay
+npm run case -- export
+```
+
+In the inspection output, bookroom has two conflicting source roles. Paperworks appears as an excluded dependency, with its source and evidence ID. Old-ledger has unknown scope. Pending proposals have a null decision. The report contains accepted questions and inferences alongside the original source records. Export writes `.reed-case/report.json`. A subsequent event invalidates that file.
+
+Run `npm run case -- delete` to erase the saved journal and draft. The empty directory can hold a fresh case.
+
 ## Case contracts and trust boundaries
 
 - `contracts.ts` defines strict Effect schemas for the scope snapshot, inventory, proposals and version-one journal entries. Each entry has a sequence number and a recorded UTC epoch time in milliseconds. `kernel.ts` applies the same ordered transition rules during writes and replay. Replay evaluates expiry at the recorded time.
