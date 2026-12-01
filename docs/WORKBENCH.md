@@ -1,0 +1,19 @@
+# Investigation workbench
+
+## Checkpoint A · kernel baseline
+
+The workbench branches from P0 commit `1a02594` on the unmerged draft PR #1. Main at `4f21c08` contained the build plan. The locked install, TypeScript check, all seven tests and offline demo passed on Node 25.8.2 before extension.
+
+```mermaid
+flowchart LR
+    Fixture --> Adapter[Effect schema adapter]
+    Adapter --> Reduce[Validate and reduce]
+    Review[Operator decision] --> Reduce
+    Provider[Bounded reasoning proposal] --> Reduce
+    Reduce --> Journal[Local case journal]
+    Journal --> Replay[Same reducer on reopen]
+    Replay --> Explorer
+    Replay --> Report
+```
+
+The existing file store serializes operations with a case-directory lock. Sequence numbers and recorded event times drive replay. The reducer verifies expiry, included subjects, evidence and proposal support at write time and again on acceptance. Imported rows may mention excluded or unknown assets. Acceptance cannot grant scope. Erasure removes the journal, draft and staging file. P0 shipped a terminal projection, three roles and two fixture providers; it had no browser, timestamped source observations or multi-format registry.
