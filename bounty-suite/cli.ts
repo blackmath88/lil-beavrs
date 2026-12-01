@@ -1,3 +1,5 @@
+import {previewCapability} from "./registry.ts";
+import {decisionContext} from "./engagement.ts";
 import { existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { Effect } from "effect";
@@ -14,6 +16,7 @@ const usage = `npm run case -- <command>
   inspect                              Show scope, evidence, conflicts and review status
   propose question|classify EVIDENCE   Queue a proposal for independent review
   review ID accept|reject OPERATOR REASON
+  preview CAPABILITY [SUBJECT]           Explain current admission without writing
   replay                               Rebuild the report projection from the journal
   export                               Save the reviewed draft in the case directory
   delete                               Erase the local case and its report
@@ -37,6 +40,8 @@ function run([command, ...args]: string[]) {
   const state = store.read();
   if (!state) throw new Error("No open case. Run init first.");
   switch (command) {
+    case "preview":
+      if(args.length===1 || args.length===2)return previewCapability(state,{capability:args[0],...(args[1]&&{subject:args[1]})},Date.now());break;
     case "inspect":
       if (!args.length) return explore(state, Date.now());
       break;
@@ -56,7 +61,7 @@ function run([command, ...args]: string[]) {
       const [proposalId, verdict, operator, ...words] = args;
       if (!words.length || (verdict !== "accept" && verdict !== "reject")) break;
       const event = {
-        type: "review",
+        type: "review",context:decisionContext(state),
         proposalId,
         verdict,
         operator,

@@ -1,3 +1,4 @@
+import {bindSyntheticPolicy,decisionContext} from "../engagement.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
@@ -11,7 +12,7 @@ import { caseStore } from "../store.ts";
 
 const open = {
   type: "open",
-  institution: "reed",
+  institution: "reed-institute",authority:bindSyntheticPolicy("lesson"),
   scope: {
     included: ["bookroom"],
     excluded: ["paperworks"],
@@ -131,7 +132,7 @@ test("journal reopens to the live projection, enforces final decisions and erase
   const store = caseStore(path, () => 3);
   store.append(open);
   store.append(imported);
-  store.append(proposal);
+  const pending=store.append(proposal);
   const review = {
     type: "review",
     proposalId: proposal.proposal.id,
@@ -139,11 +140,11 @@ test("journal reopens to the live projection, enforces final decisions and erase
     verdict: "reject",
     reason: "conflicting notes",
   } as const;
-  store.append(review);
+  const rejected=store.append({...review,context:decisionContext(pending)});
   assert.throws(() => store.append({ ...review, verdict: "accept" }), /Already reviewed/);
-  const question = Effect.runSync(reason(state, "reed-b", 3));
-  store.append(question);
-  const live = store.append({ ...review, proposalId: question.proposal.id, verdict: "accept" });
+  const question = Effect.runSync(reason(rejected, "reed-b", 3));
+  const queued=store.append(question);
+  const live = store.append({ ...review, context:decisionContext(queued), proposalId: question.proposal.id, verdict: "accept" });
   assert.deepEqual(caseStore(path).read(), live);
   const draft = JSON.parse(readFileSync(store.exportDraft(), "utf8"));
   assert.deepEqual(draft, report(live));
@@ -193,7 +194,7 @@ test("the offline classifier yields a reviewed inference only after acceptance",
     seq: 4,
     at: 3,
     event: {
-      type: "review",
+      type: "review",context:decisionContext(pending),
       proposalId: proposal.proposal.id,
       operator: "ops",
       verdict: "accept",

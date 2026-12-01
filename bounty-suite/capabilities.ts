@@ -1,3 +1,4 @@
+import { requireAdmission, decisionContext } from "./engagement.ts";
 import { Effect, Schema } from "effect";
 import { Inventory, Proposal, strict, type Event } from "./contracts.ts";
 import { admitted, type Case } from "./kernel.ts";
@@ -36,6 +37,9 @@ export function reason(state: Case, evidence: string, at: number, provider: Reas
     if (!row || !admitted(state, row.asset, at))
       return yield* Effect.fail(new Error("Unavailable evidence"));
     const { asset, role } = row;
+    requireAdmission(state.opened,"reason",at);
+    requireAdmission(state.opened,"propose",at);
+    if(!state.opened.authority?.policy.providers.includes("mock"))throw new Error("Mock provider denied");
     const raw = yield* provider({ asset, role, evidence });
     const proposal = yield* Schema.decodeUnknownEffect(Proposal)(raw, strict);
     if (proposal.asset !== asset || proposal.evidence !== evidence)
@@ -45,6 +49,6 @@ export function reason(state: Case, evidence: string, at: number, provider: Reas
       !(proposal.kind === "question" && proposal.topic === "confirm-role")
     )
       return yield* Effect.fail(new Error("Proposal exceeds the single-record role capability"));
-    return { type: "propose", proposal } satisfies Event;
+    return { type: "propose", context:decisionContext(state), proposal } satisfies Event;
   });
 }

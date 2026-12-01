@@ -1,0 +1,36 @@
+{
+  "schema": "beaver-engagement/v1",
+  "id": "reed-intake",
+  "institution": "reed-institute",
+  "revision": 1,
+  "status": "authorized",
+  "source": "synthetic-reed-charter",
+  "validFrom": 0,
+  "validUntil": 4102444800000,
+  "included": [
+    "catalog-api",
+    "public-catalog",
+    "collections",
+    "platform",
+    "identity-hub",
+    "catalog-store",
+    "reference-assistant",
+    "reference-mcp"
+  ],
+  "excluded": [
+    "paperworks"
+  ],
+  "operations": [
+    "import"
+  ],
+  "mode": "offline-synthetic",
+  "data": {
+    "classification": "synthetic",
+    "transfer": "none"
+  },
+  "retention": {
+    "unit": "whole-case",
+    "until": "operator-erasure"
+  },
+  "providers": []
+}

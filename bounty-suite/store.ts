@@ -1,3 +1,4 @@
+import {requireAdmission} from "./engagement.ts";
 import {
   existsSync,
   mkdirSync,
@@ -37,12 +38,13 @@ export function caseStore(directory: string, clock: () => number = Date.now) {
     writeFileSync(staging, JSON.stringify(data, null, 2), { mode: 0o600, flush: true });
     renameSync(staging, path);
   }
-  function write(events: readonly [Event, ...Event[]], expected?: number) {
+  function write(events: readonly [Event, ...Event[]], expected?: number,generation?:string) {
     return locked(() => {
       const entries = [...load()];
       if (expected !== undefined && entries.length !== expected)
         throw new Error("Case revision changed");
       let state = replay(entries);
+      if(generation && generation!==state?.opened.authority?.generation)throw new Error("Case generation changed");
       for (const event of events) {
         const entry = { seq: entries.length + 1, at: clock(), event };
         state = reduce(state, entry);
@@ -62,15 +64,18 @@ export function caseStore(directory: string, clock: () => number = Date.now) {
       }),
     write,
     append: (event: Event) => write([event]),
-    exportDraft: () =>
+    exportDraft: (expected?:number,generation?:string) =>
       locked(() => {
         const state = replay(load());
         if (!state) throw new Error("No case");
+        if((expected!==undefined && state.seq!==expected)||(generation && state.opened.authority?.generation!==generation))throw new Error("Case changed");
+        requireAdmission(state.opened,"export",clock());
         replace(draft, report(state));
         return draft;
       }),
-    erase: (expected?: number) =>
+    erase: (expected?: number,generation?:string) =>
       locked(() => {
+        if(generation && replay(load())?.opened.authority?.generation!==generation)throw new Error("Case generation changed");
         if (expected !== undefined && load().length !== expected)
           throw new Error("Case revision changed");
         for (const path of [draft, staging, journal]) rmSync(path, { force: true });

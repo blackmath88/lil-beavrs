@@ -1,3 +1,4 @@
+import { requireAdmission, decisionContext } from "./engagement.ts";
 import { Effect, Schema } from "effect";
 import {
   assertsRole,
@@ -165,6 +166,9 @@ export function suggest(
   const metadata = capabilityList.find((c) => c.id === capability);
   if (!metadata) throw new Error("Unknown reasoning capability.");
   const input = project(state, metadata.id, evidence, at);
+    requireAdmission(state.opened,"reason",at);
+    requireAdmission(state.opened,"propose",at);
+    if(!state.opened.authority?.policy.providers.includes("mock"))throw new Error("Mock provider denied");
   const proposal = Effect.runSync(
     provider
       .propose(input)
@@ -188,5 +192,5 @@ export function suggest(
   if (proposal.kind === "contradiction" && !supplied.has(proposal.otherEvidence))
     throw new Error("Contradiction exceeds the projection.");
   validateProposal(state, proposal, at);
-  return { type: "propose", proposal };
+  return { type: "propose", context:decisionContext(state), proposal };
 }

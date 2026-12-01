@@ -1,3 +1,4 @@
+import {decisionContext} from "./engagement.ts";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync, rmdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,9 +21,9 @@ try {
     [fixtureClassifier, "reed-b", "reject"],
   ] as const) {
     const event = Effect.runSync(reason(live, evidence, Date.now(), provider));
-    store.append(event);
+    live=store.append(event);
     live = store.append({
-      type: "review",
+      type: "review",context:decisionContext(live),
       proposalId: event.proposal.id,
       operator: "fixture-reviewer",
       verdict,

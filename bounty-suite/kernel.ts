@@ -1,3 +1,4 @@
+import { requireAdmission, decisionContext } from "./engagement.ts";
 import { Equal, Schema } from "effect";
 import {
   assertsRole,
@@ -73,7 +74,7 @@ export function validateProposal(state: Case, proposal: Proposal, at: number) {
   }
 }
 
-export function reduce(state: Case | undefined, input: unknown): Case {
+function transition(state: Case | undefined, input: unknown, historical: boolean): Case {
   const { seq, at, event } = Schema.decodeUnknownSync(Entry)(input, strict);
   requireThat(seq === (state?.seq ?? 0) + 1, "Invalid journal sequence");
   requireThat(at >= (state?.at ?? 0), "Invalid event time");
@@ -93,6 +94,12 @@ export function reduce(state: Case | undefined, input: unknown): Case {
     };
   }
   requireThat(state, "Open the case first");
+  const governed = !!state.opened.authority || !historical;
+  if(governed)requireAdmission(state.opened,event.type,at);
+  function checkContext(context: Extract<Event,{type:"review"}>["context"]){
+    if(governed)requireThat(context && Equal.equals(context,decisionContext(state!)), "Stale or missing decision context");
+    else requireThat(!context,"Missing policy for bound decision");
+  }
   const next = { ...state, seq, at };
   switch (event.type) {
     case "import": {
@@ -113,6 +120,7 @@ export function reduce(state: Case | undefined, input: unknown): Case {
     case "propose":
       requireThat(!state.proposals.some((p) => p.id === event.proposal.id), "Duplicate proposal");
       validateProposal(state, event.proposal, at);
+      checkContext(event.context);
       return {
         ...next,
         proposals: [...state.proposals, event.proposal],
@@ -125,13 +133,16 @@ export function reduce(state: Case | undefined, input: unknown): Case {
       requireThat(p, "Unknown proposal");
       requireThat(!state.decisions.some((d) => d.proposalId === p.id), "Already reviewed");
       if (event.verdict === "accept") validateProposal(state, p, at);
+      checkContext(event.context);
       return { ...next, decisions: [...state.decisions, event] };
     }
   }
 }
 
+export function reduce(state:Case|undefined,input:unknown):Case {return transition(state,input,false);}
+
 export function replay(entries: readonly unknown[]) {
-  return entries.reduce<Case | undefined>((state, entry) => reduce(state, entry), undefined);
+  return entries.reduce<Case | undefined>((state, entry) => transition(state, entry,true), undefined);
 }
 
 /** Render statements from retained records; a provider supplies only typed fields and citations. */

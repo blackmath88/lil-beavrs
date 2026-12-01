@@ -33,6 +33,7 @@ function canonical(value:unknown):string {
 }
 export function policyDigest(policy:Policy){return createHash("sha256").update(canonical(policy)).digest("hex");}
 const published = {
+  intake:"f044ef5ec33ee46bf4498eaf32b71498294191830d82d4d28c074ea552f5d629",
   lesson:"e568acdd8d0854c8395f20feb9a04a9420aec16940b8e6c4dcb5282bd17c0f0a",
   workbench:"34cfc9dc5614c3a9113e58095f8c3e8a4ea7b6438ad12fa1a7c5f96f0dae9d21",
 } as const;
@@ -53,7 +54,7 @@ export function admission(open:Open,operation:string,at:number,subject?:string):
   if(!Object.values(published).some(d=>d===binding.digest)||policyDigest(p)!==binding.digest)return deny("Untrusted policy digest");
   if(p.institution!==open.institution || open.scope.included.some(s=>!p.included.includes(s)) ||
     p.excluded.some(s=>!open.scope.excluded.includes(s)) || open.scope.expires>p.validUntil)return deny("Case scope exceeds engagement");
-  if(p.status!=="authorized" || !Number.isSafeInteger(at) || at<p.validFrom || at>=Math.min(p.validUntil,open.scope.expires))return deny("Outside active scope or engagement validity");
+  if(p.status!=="authorized" || !Number.isSafeInteger(at) || at<p.validFrom || at>=Math.min(p.validUntil,open.scope.expires))return deny("Operation outside active scope or engagement validity");
   if(operation!=="open"&&!p.operations.some(o=>o===operation))return deny("Unsupported or prohibited operation");
   if(subject && (!open.scope.included.includes(subject)||open.scope.excluded.includes(subject)))return deny("Subject outside active scope");
   return {allowed:true,reason:"Permitted by bound offline engagement"};
