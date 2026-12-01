@@ -2,6 +2,16 @@
 
 Date: 2026-12-01 · Direction decision: evolve this repository into Bounty Suite, preserving the existing lessons as a controlled learning and evaluation track. This is a product/architecture proposal, not an implemented capability or permission to investigate any target.
 
+## Core product thesis: the integration layer, not another scanner
+
+Little Beaver / Bounty Suite is inspired by the role of Splunk and security orchestration platforms in an enterprise security ecosystem, but applied to authorized security research and adaptive investigations. This is a product analogy, not a claim of feature parity or an affiliation with Cisco or Splunk.
+
+Existing tools are the instruments. Bounty Suite is the shared data, intelligence, case management and governed orchestration layer above them. Prefer adapters, standard data contracts and reusable capabilities over reimplementing scanners. Normalize and correlate approved observations into a shared evidence-backed case model; expose that model through an institution explorer, human workspace and scoped MCP interfaces.
+
+AI-native means replaceable reasoning modules and agent clients can interpret case projections, explain evidence, propose questions and draft plans. Agent-driven does not mean agent-authorized: agents cannot grant themselves permissions, execute arbitrary network actions or determine that their own claims are true. Independent deterministic policy and evidence checks, with human review, remain authoritative. Start with offline imports and synthetic cases; live capabilities require separately approved design and authorization.
+
+The product should be useful without an LLM, better with one, and accessible to multiple agents without making any agent the owner of state. Measure integration quality, provenance, investigation efficiency, reasoning accuracy, and governance rather than scanner count.
+
 ## Purpose and argument
 
 Bounty Suite is an AI-native adaptive case management workspace for authorized cybersecurity investigations and enterprise external attack surface management (EASM). Discovery & Recon is the first module. MCP and API exposure assessment are the first proposed specialties. The goal is to understand an institution's digital assets, intended exposure, ownership and evidence, not merely accumulate scanner output or automate exploitation.
