@@ -32,7 +32,7 @@ function message(s:string){notice.value=s;clearTimeout(noticeTimer);noticeTimer=
 function pageName(){return sections.find(s=>slug(s)===location.hash.slice(1)) ?? "Institution Explorer";}
 function go(s:string){location.hash=slug(s);}
 async function request(command?:Record<string,unknown>) {
-  const response=await fetch("/api/case",command?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:data?.explorer.revision ?? 0,...command})}:{cache:"no-store"});
+  const response=await fetch("/api/case",command?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:data?.explorer.revision ?? 0,...(data && {session:data.session}),...command})}:{cache:"no-store"});
   const result=await response.json();if(!response.ok) throw new Error(String(result));return result as Snapshot|null;
 }
 async function act(command:Record<string,unknown>,success:string) {
@@ -43,7 +43,7 @@ async function act(command:Record<string,unknown>,success:string) {
 }
 async function refresh(){
   try{const latest=await request();
-    if(!ready || latest?.explorer.revision!==data?.explorer.revision || latest?.explorer.expires!==data?.explorer.expires || latest?.explorer.expired!==data?.explorer.expired){
+    if(!ready || latest?.session!==data?.session || latest?.explorer.revision!==data?.explorer.revision || latest?.explorer.expires!==data?.explorer.expires || latest?.explorer.expired!==data?.explorer.expired){
       data=latest;ready=true;render();
     }
   }catch(error){message(String(error));}
@@ -69,7 +69,32 @@ function inspector(s:Snapshot,panel:HTMLElement){
   reviewed.forEach(p=>panel.append(el("p","",p.proposal.kind+" · "+p.proposal.evidence)));
   if(!reviewed.length)panel.append(el("p","quiet","Awaiting reviewed evidence."));
 }
-function renderAssistant(_s:Snapshot){}
+let capability="evidence-summariser";
+type ReviewRow = Snapshot["explorer"]["proposals"][number];
+function reviewRow(s:Snapshot,row:ReviewRow) {
+  const p=row.proposal;
+  const block=el("article","proposal",el("div","eyebrow",p.kind+" / "+(row.decision?.verdict??"Pending review")),
+    el("p","statement",s.explanations[p.id]),el("p","mono",p.id+" · "+p.evidence+" · uncertainty "+p.uncertainty));
+  if(row.decision)block.append(el("p","",row.decision.operator+" · "+row.decision.reason));
+  else {
+    const why=el("input");why.placeholder="Reason for decision";why.setAttribute("aria-label","Reason for "+p.id);why.maxLength=500;
+    const decide=(verdict:"accept"|"reject")=>{if(!why.value.trim()){why.focus();message("Enter a reason for this decision.");return;}
+      void act({action:"review",proposalId:p.id,operator:"local-operator",verdict,reason:why.value.trim()},"Decision recorded.");};
+    block.append(el("div","btnrow",why,button("Accept",()=>decide("accept"),"primary"),button("Reject",()=>decide("reject"))));
+  }
+  return block;
+}
+function renderAssistant(s:Snapshot){
+  const box=document.getElementById("assistant");if(!box)return;
+  const asset=s.explorer.assets.find(a=>a.asset===selected);
+  box.replaceChildren(el("div","eyebrow","Case assistant · offline mock"),el("h2","","Reason from selected evidence"));
+  if(!asset || asset.scope!=="included" || s.explorer.expired || !asset.records.length){
+    box.append(el("p","quiet","A current included asset with retained evidence is required."));return;}
+  const picker=selectBox("Assistant capability",s.capabilities.map(c=>[c.id,c.name] as const),capability,v=>capability=v);
+  const source=selectBox("Assistant evidence",asset.records.map(r=>[r.evidence,r.evidence] as const),evidence,v=>{evidence=v;const panel=document.querySelector<HTMLElement>(".inspector");if(panel)inspector(s,panel);});
+  box.append(el("div","btnrow",picker,source,button("Request proposal",()=>void act({action:"suggest",capability,evidence},"Proposal queued for review."),"primary")));
+  for(const row of s.explorer.proposals.filter(r=>r.proposal.asset===selected&&!r.decision).slice().reverse())box.append(reviewRow(s,row));
+}
 function explorer(s:Snapshot){
   const box=el("div","workspace");
   const tools=el("div","tools");
@@ -104,10 +129,18 @@ function pageBody(s:Snapshot,page:string):HTMLElement {
     case "Assets":return sheet("Asset register",table(["Asset","Category","Scope","Reported roles","Evidence"],x.assets.map(a=>[assetLink(a.asset),category(a),a.scope,a.roles.join(", "),String(a.records.length)])));
     case "Evidence":return sheet("Retained observations",table(["Evidence","Asset","Source","Recorded","Observation"],r.sourceReported.map(row=>[row.evidence,assetLink(row.asset,row.evidence),row.source,row.observedAt?date(row.observedAt):"Unknown",row.note])));
     case "Questions":return sheet("Open questions",table(["Question","Asset","Evidence"],x.questions.map(q=>[q.text,assetLink(q.asset,q.evidence),q.evidence])));
-    case "Plans and decisions":return sheet("Proposal reviews",table(["Proposal","Evidence","Decision"],x.proposals.map(p=>[p.proposal.kind,p.proposal.evidence,p.decision?.verdict??"Pending"])));
+    case "Plans and decisions":return sheet("Proposal reviews",...(x.proposals.length?x.proposals.slice().reverse().map(p=>reviewRow(s,p)):[el("p","quiet","Request a proposal from the case assistant to begin a review.")]));
     case "Journal":return sheet("Event journal",table(["Sequence","Recorded","Event","Detail"],s.journal.map(e=>[String(e.seq),date(e.at),e.kind,e.detail])));
-    case "Reports":return sheet("Reviewed draft",el("pre","",JSON.stringify(r,null,2)));
-    default:return sheet("Offline import adapters",table(["Adapter","Input contract","Provenance","Limits",""],s.adapters.map(a=>[a.name,a.inputSchema,a.provenance,a.limitations,button("Import fixture",()=>void act({action:"import",adapter:a.id},"Fixture imported."))])));
+    case "Reports":return sheet("Investigation draft",el("p","",r.objective),
+      el("h3","","Declared scope"),el("p","","Included: "+r.scope.included.join(", ")),el("p","","Excluded: "+r.scope.excluded.join(", ")),el("p","meta","Expires "+date(r.scope.expires)),
+      el("h3","","Sources"),table(["Publisher","Evidence records"],r.sources.map(src=>[src.source,String(src.evidence.length)])),
+      el("h3","","Inventory observations"),table(["Evidence","Asset","Source observation"],r.sourceReported.map(row=>[row.evidence,assetLink(row.asset,row.evidence),row.note])),
+      el("h3","","Reviewed claims"),table(["Statement","Supporting evidence"],r.reviewedClaims.map(c=>[c.text,c.evidence.join(", ")])),
+      el("h3","","Unresolved questions"),table(["Question","Evidence"],r.questions.map(q=>[q.text,q.evidence])),
+      el("h3","","Limitations"),...r.limitations.map(l=>el("p","",l)),el("h3","","Suggested remediation"),table(["Action","Evidence"],r.suggestedRemediation.map(v=>[v.text,v.evidence.join(", ")])),
+      button("Save local draft",()=>void act({action:"export"},"Saved .workbench-case/report.json."),"primary"));
+    default:return el("div","",sheet("Reasoning capabilities",table(["Capability","Bounded input","Proposal type"],s.capabilities.map(c=>[c.name,c.input,c.output]))),sheet("Offline import adapters",table(["Adapter","Input contract","Provenance","Limits",""],s.adapters.map(a=>[a.name,a.inputSchema,a.provenance,a.limitations,button("Import fixture",()=>void act({action:"import",adapter:a.id},"Fixture imported."))]))));
+
   }
 }
 function render(){

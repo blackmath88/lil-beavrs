@@ -25,3 +25,7 @@ The browser consumes a read-only journal projection through a loopback-only HTTP
 ## Checkpoint C · recorded imports
 
 The workbench opens one atomic batch through the P0 store and reducer. Four adapters normalize the bundled recordings into 17 distinct observations and ten shared asset identifiers. Four adapter tests passed, including duplicate timestamps, explicit exclusions, strict source decoding and XML DTD rejection. Capability metadata is available in the browser. The inspected upstream versions and serialization limits are in [the compatibility matrix](WORKBENCH-COMPATIBILITY.md).
+
+## Checkpoint D · bounded case assistant
+
+Six capability contracts reuse the proposal union and independent reducer. The UI queues a proposal for a specific evidence record. The operator can accept or reject it with a reason. Pending and rejected statements stay outside reviewed claims. All six targeted runtime tests passed, including hostile provider outputs, scope expiry, reference limits and a two-item question relevance rubric. The default provider is deterministic and local.
