@@ -1,16 +1,58 @@
 import { Schema as S } from "effect";
 
-const Name = S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,63}$/));
+import { ToolResult, ToolStamp } from "./tool-contracts.ts";
+
+export const Name = S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,63}$/));
 const ProposalId = S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,65}$/));
-const Role = S.Literals(["archive", "catalog", "vendor"]);
+export const Role = S.Literals([
+  "archive",
+  "catalog",
+  "vendor",
+  "department",
+  "application",
+  "api",
+  "service",
+  "identity",
+  "mcp",
+  "ai",
+  "unclassified",
+]);
+export const Category = S.Literals([
+  "department",
+  "application",
+  "service",
+  "identity",
+  "interface",
+  "third-party",
+]);
+export const Relation = S.Literals(["owned-by", "depends-on", "authenticates-with", "connects-to"]);
+export const Exposure = S.Literals([
+  "public-intended",
+  "internal-intended",
+  "reported-public",
+  "unknown",
+]);
+export const Hostname = S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,62}\.reed\.example$/));
+export const AdapterId = S.Literals(["generic-json", "manual", "oam-fqdn", "nmap-xml"]);
+export const Timestamp = S.Int.check(S.isBetween({ minimum: 0, maximum: 8_640_000_000_000_000 }));
 export const Reading = S.Struct({
   evidence: Name,
   asset: Name,
   role: Role,
   note: S.String,
   dependency: S.NullOr(Name),
+  category: S.optionalKey(Category),
+  relation: S.optionalKey(Relation),
+  observedAt: S.optionalKey(Timestamp),
+  exposure: S.optionalKey(Exposure),
+  hostname: S.optionalKey(Hostname),
+  adapter: S.optionalKey(AdapterId),
+  toolResult: S.optionalKey(ToolResult),
 });
 export type Reading = typeof Reading.Type;
+// Transport inventory describes a service endpoint; an FQDN object carries no role assertion.
+export const assertsRole = (row: Reading) =>
+  row.adapter !== "nmap-xml" && row.role !== "unclassified";
 export const Inventory = S.Struct({
   format: S.Literal("fictional-inventory/v1"),
   source: Name,
@@ -23,16 +65,32 @@ const common = {
   evidence: Name,
   uncertainty: S.Number.check(S.isBetween({ minimum: 0, maximum: 1 })),
 };
+export const evidenceLimit = 8;
 export const Proposal = S.Union([
   S.Struct({ ...common, kind: S.Literal("classify"), role: Role }),
   S.Struct({ ...common, kind: S.Literal("relationship"), dependency: Name }),
-  S.Struct({ ...common, kind: S.Literal("question"), topic: S.Literal("confirm-role") }),
+  S.Struct({
+    ...common,
+    kind: S.Literal("question"),
+    topic: S.Literals(["confirm-role", "confirm-exposure"]),
+  }),
+  S.Struct({
+    ...common,
+    kind: S.Literal("summary"),
+    focus: S.Literals(["asset", "case"]),
+    citations: S.Array(Name).check(S.isMinLength(1), S.isMaxLength(evidenceLimit)),
+  }),
+  S.Struct({ ...common, kind: S.Literal("contradiction"), otherEvidence: Name }),
 ]);
 export type Proposal = typeof Proposal.Type;
 export const Event = S.Union([
   S.Struct({ type: S.Literal("open"), institution: Name, scope: Scope }),
   S.Struct({ type: S.Literal("import"), inventory: Inventory }),
-  S.Struct({ type: S.Literal("propose"), proposal: Proposal }),
+  S.Struct({
+    type: S.Literal("propose"),
+    proposal: Proposal,
+    submittedBy: S.optionalKey(ToolStamp),
+  }),
   S.Struct({
     type: S.Literal("review"),
     proposalId: ProposalId,

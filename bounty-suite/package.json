@@ -7,13 +7,22 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
     "demo": "node demo.ts",
-    "case": "node cli.ts"
+    "case": "node cli.ts",
+    "build": "esbuild web/app.ts --bundle --minify --format=esm --outfile=dist/app.js",
+    "workbench": "npm run build && node server.ts",
+    "test:browser": "npm run build && node scripts/browser.mjs"
   },
   "dependencies": {
-    "effect": "4.1.4"
+    "@effect/platform-browser": "4.1.4",
+    "cytoscape": "3.35.0",
+    "effect": "4.1.4",
+    "foldkit": "0.170.0",
+    "saxes": "6.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "24.19.2",
+    "esbuild": "0.28.2",
     "typescript": "6.0.3"
   },
   "engines": {

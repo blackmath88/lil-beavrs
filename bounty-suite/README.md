@@ -1,4 +1,8 @@
-# Offline case kernel
+# Investigation workbench and offline case kernel
+
+From this directory, install dependencies with the command below and run `npm run workbench`. Open **http://127.0.0.1:4187** and choose **Open synthetic investigation**. [Workbench walkthrough, architecture and verification](../docs/WORKBENCH.md#reproduce-the-investigation) · [Adapter compatibility](../docs/WORKBENCH-COMPATIBILITY.md)
+
+## Original P0 demonstration
 
 Use Node 24.12+ and npm. From the repository root:
 
@@ -36,7 +40,7 @@ Run `npm run case -- delete` to erase the saved journal and draft. The empty dir
 ## Case contracts and trust boundaries
 
 - `contracts.ts` defines strict Effect schemas for the scope snapshot, inventory, proposals and version-one journal entries. Each entry has a sequence number and a recorded UTC epoch time in milliseconds. `kernel.ts` applies the same ordered transition rules during writes and replay. Replay evaluates expiry at the recorded time.
-- The adapter admits one fictional register format. Each source row has a stable evidence ID, a subject, a reported role, an optional dependency and a literal note. Exact repeats collapse in the projection. Reuse of an ID for different contents rejects the entire batch. Conflicting rows with different IDs survive. Asset names identify fixture records, including unknown and excluded dependencies. Import establishes provenance and never changes scope. This schema has no verified OAM serialization mapping.
+- The original CLI adapter admits one fictional register format. Each source row has a stable evidence ID, a subject, a reported role, an optional dependency and a literal note. Exact repeats collapse in the projection. Reuse of an ID for different contents rejects the entire batch. Conflicting rows with different IDs survive. Asset names identify fixture records, including unknown and excluded dependencies. Import establishes provenance and never changes scope. This schema has no verified OAM serialization mapping.
 - `capabilities.ts` gives the deterministic question provider and injectable fixture classifier only a scoped asset, reported role and evidence ID. Notes stay in the data layer. The provider returns a proposal through Effect. The reducer checks evidence, uncertainty, scope and support for the specific classification or relationship. Acceptance rechecks support and expiry. Only a separate operator review can add an inference or question to the draft. A report keeps source assertions, instrument observations (empty for this adapter), and reviewed inferences separate.
 - The event union contains no action execution. Local code and the operator are trusted. Proposal schemas restrict data coming back from a provider. An in-process JavaScript provider must itself be trusted. Operator names are local attribution, with no authentication or signature. Replay checks consistency and cannot authenticate a rewritten journal.
 
@@ -55,4 +59,4 @@ The report is the only persisted projection. An append invalidates it. Erasure r
 | MCP Lab `494b6c5`, specimen catalogue | Explicit simulated capability with a bounded input, output and stated limits. |
 | Little Beaver handoff and lessons | Minimal dependencies into reasoning, typed proposal out, separate deterministic validation and operator decision. |
 
-These are original implementations of the patterns. MCP Lab carries an MIT license. The inspected template and accessibility checkouts had no top-level license file; their implementation code was not copied. P0 defers graph UI, interoperable OAM mapping, remote MCP and individual evidence redaction within a retained case. The deletion unit is the whole case.
+These are original implementations of the patterns. MCP Lab carries an MIT license. The inspected template and accessibility checkouts had no top-level license file; their implementation code was not copied. The workbench adds a graph and the OAM FQDN subset. Full OAM graph interchange, remote MCP and individual evidence redaction remain deferred. The deletion unit is the whole case.

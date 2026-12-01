@@ -40,6 +40,11 @@ export function reason(state: Case, evidence: string, at: number, provider: Reas
     const proposal = yield* Schema.decodeUnknownEffect(Proposal)(raw, strict);
     if (proposal.asset !== asset || proposal.evidence !== evidence)
       return yield* Effect.fail(new Error("Proposal cites evidence outside provider input"));
+    if (
+      proposal.kind !== "classify" &&
+      !(proposal.kind === "question" && proposal.topic === "confirm-role")
+    )
+      return yield* Effect.fail(new Error("Proposal exceeds the single-record role capability"));
     return { type: "propose", proposal } satisfies Event;
   });
 }

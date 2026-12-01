@@ -37,17 +37,31 @@ export function caseStore(directory: string, clock: () => number = Date.now) {
     writeFileSync(staging, JSON.stringify(data, null, 2), { mode: 0o600, flush: true });
     renameSync(staging, path);
   }
+  function write(events: readonly [Event, ...Event[]], expected?: number) {
+    return locked(() => {
+      const entries = [...load()];
+      if (expected !== undefined && entries.length !== expected)
+        throw new Error("Case revision changed");
+      let state = replay(entries);
+      for (const event of events) {
+        const entry = { seq: entries.length + 1, at: clock(), event };
+        state = reduce(state, entry);
+        entries.push(entry);
+      }
+      rmSync(draft, { force: true });
+      replace(journal, entries);
+      return state!;
+    });
+  }
   return {
     read: () => locked(() => replay(load())),
-    append: (event: Event) =>
+    history: () =>
       locked(() => {
         const entries = load();
-        const entry = { seq: entries.length + 1, at: clock(), event };
-        const next = reduce(replay(entries), entry);
-        rmSync(draft, { force: true });
-        replace(journal, [...entries, entry]);
-        return next;
+        return { state: replay(entries), entries };
       }),
+    write,
+    append: (event: Event) => write([event]),
     exportDraft: () =>
       locked(() => {
         const state = replay(load());
@@ -55,8 +69,10 @@ export function caseStore(directory: string, clock: () => number = Date.now) {
         replace(draft, report(state));
         return draft;
       }),
-    erase: () =>
+    erase: (expected?: number) =>
       locked(() => {
+        if (expected !== undefined && load().length !== expected)
+          throw new Error("Case revision changed");
         for (const path of [draft, staging, journal]) rmSync(path, { force: true });
       }),
   };

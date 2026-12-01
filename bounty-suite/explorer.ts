@@ -1,3 +1,4 @@
+import { assertsRole } from "./contracts.ts";
 import { report, type Case } from "./kernel.ts";
 
 export function explore(state: Case, at: number) {
@@ -17,13 +18,20 @@ export function explore(state: Case, at: number) {
         : excluded.includes(asset)
           ? "excluded"
           : "unknown";
-      return { asset, scope, roles, conflictingRoles: roles.length > 1, records };
+      return {
+        asset,
+        scope,
+        roles,
+        conflictingRoles: new Set(records.filter(assertsRole).map((row) => row.role)).size > 1,
+        records,
+      };
     }),
     sourceReportedRelationships: state.observations.flatMap((row) =>
       row.dependency === null
         ? []
         : [
             {
+              ...(row.relation && { relation: row.relation }),
               from: row.asset,
               dependency: row.dependency,
               source: row.source,
@@ -33,6 +41,9 @@ export function explore(state: Case, at: number) {
     ),
     proposals: state.proposals.map((proposal) => ({
       proposal,
+      submittedBy: Object.hasOwn(state.proposalSources, proposal.id)
+        ? state.proposalSources[proposal.id]
+        : null,
       decision: state.decisions.find((d) => d.proposalId === proposal.id) ?? null,
     })),
     questions: draft.questions,

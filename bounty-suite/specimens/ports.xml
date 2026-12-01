@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!DOCTYPE nmaprun>
+<nmaprun scanner="nmap" version="7.95" xmloutputversion="1.05" start="1796047200">
+  <verbose level="0"/><debugging level="0"/>
+  <host endtime="1796047260">
+    <status state="up" reason="user-set" reason_ttl="0"/>
+    <address addr="192.0.2.18" addrtype="ipv4"/>
+    <hostnames><hostname name="catalog-api.reed.example" type="user"/></hostnames>
+    <ports><port protocol="tcp" portid="443"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="https" method="table" conf="3"/></port></ports>
+  </host>
+  <runstats><finished time="1796047260" elapsed="60.00" exit="success"/><hosts up="1" down="0" total="1"/></runstats>
+</nmaprun>
