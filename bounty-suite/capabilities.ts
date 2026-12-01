@@ -1,4 +1,5 @@
-import { requireAdmission, decisionContext } from "./engagement.ts";
+import {routeMock} from "./routing.ts";
+import { decisionContext } from "./engagement.ts";
 import { Effect, Schema } from "effect";
 import { Inventory, Proposal, strict, type Event } from "./contracts.ts";
 import { admitted, type Case } from "./kernel.ts";
@@ -37,10 +38,8 @@ export function reason(state: Case, evidence: string, at: number, provider: Reas
     if (!row || !admitted(state, row.asset, at))
       return yield* Effect.fail(new Error("Unavailable evidence"));
     const { asset, role } = row;
-    requireAdmission(state.opened,"reason",at);
-    requireAdmission(state.opened,"propose",at);
-    if(!state.opened.authority?.policy.providers.includes("mock"))throw new Error("Mock provider denied");
-    const raw = yield* provider({ asset, role, evidence });
+    const selectedProvider=routeMock(state,at,{mock:provider});
+    const raw = yield* selectedProvider({ asset, role, evidence });
     const proposal = yield* Schema.decodeUnknownEffect(Proposal)(raw, strict);
     if (proposal.asset !== asset || proposal.evidence !== evidence)
       return yield* Effect.fail(new Error("Proposal cites evidence outside provider input"));

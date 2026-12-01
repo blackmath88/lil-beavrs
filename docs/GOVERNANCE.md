@@ -19,3 +19,9 @@ The threat model covers misleading evidence, hostile proposals, stale decisions,
 A governed open event embeds a strictly decoded synthetic policy, its SHA-256 canonical JSON digest and a fresh generation UUID. Approved artifact digests are pinned in the application. Each case scope may narrow the artifact. An edit requires a new reviewed revision and explicit reseeding. The reducer offers no revision-changing event. Policy and scope expiry both apply.
 
 Imports may retain source assertions outside the declared subjects. Reasoning and semantic acceptance check included subjects and cited evidence. Proposals and final reviews carry the generation, digest and expected case sequence. The reducer checks these at the recorded transition time. The store checks new operations at its current clock and serializes journal changes under its existing lock. Replaying an old journal is an inspection operation; a legacy open without a binding cannot authorize a new write or saved report.
+
+## Host and provider readiness
+
+The three portable workflows in `skills/` are repository instructions. Codex, Claude Code and Mistral Vibe may read these files without a host installer. The kernel's `models/routing.json` selects a compiled local mock slot separately from engagement admission. An explicit backup slot may serve a missing implementation only after eligibility checks. No API credentials, external connectors or inference calls are implemented. Any future API integration requires separate entitlement, terms, destination and data-handling review; a coding subscription confers no application API authority.
+
+The internal registry and strict preview request are the read-only contract for a future MCP interface. A later host must reuse session/revision checks and the existing mutation path. P3.5 exposes no remote MCP transport.

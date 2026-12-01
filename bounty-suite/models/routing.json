@@ -1,0 +1,5 @@
+{
+  "schema": "beaver-routing/v1",
+  "preferred": "mock",
+  "fallback": []
+}
