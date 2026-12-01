@@ -106,3 +106,5 @@ Case evidence persists in the dedicated directory. Browser responses are marked 
 Scope lasts seven days from seeding. Historical filtering uses source capture times; current scope and review state appear in the inspector. Uncertainty numbers are mock estimates. Graph edges represent source statements; a role dispute is a review prompt. The plans view supports proposed interpretations and review decisions. There is no executable plan scheduler or question-resolution lifecycle.
 
 **Next session:** start from the workbench PR head and rerun the four verification commands above. Prioritise a manual usability pass on larger fixtures, question resolution with explicit journal events, and a reviewed policy for finer-grained retention. Multi-case storage, a local inference provider and live adapters require their own designs. Continue to use the existing reducer as the authority for all write paths.
+
+The MCP/API specialist roadmap includes [AI investigation and evaluation tool candidates](WORKBENCH-COMPATIBILITY.md#ai-security-tool-candidates), with proposed observation and proposal adapter roles.

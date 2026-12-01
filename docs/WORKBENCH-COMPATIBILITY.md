@@ -13,6 +13,41 @@ The versions below identify the source revisions inspected for this workbench. I
 | Cartography 0.145.0 | Apache-2.0 | Module-specific graph schemas document node labels, properties and Cypher relationship patterns. An importer would need a selected module, export query and capture provenance. No universal file export was verified. [Module schema index](https://github.com/cartography-cncf/cartography/blob/0.145.0/docs/root/usage/schema.md) · [License](https://github.com/cartography-cncf/cartography/blob/0.145.0/LICENSE) |
 | Open ASM v0.13.0 | AGPL-3.0 | Its graph DTO defines typed nodes with composite IDs; its console export component downloads a CSV response. An Open ASM import would need a specific endpoint's field mapping and release fixture. Architectural reference only. [Topology contract](https://github.com/oasm-platform/open-asm/blob/v0.13.0/core-api/src/modules/assets/dto/graph.dto.ts) · [Export component](https://github.com/oasm-platform/open-asm/blob/v0.13.0/console/src/components/ui/export-button.tsx) · [License](https://github.com/oasm-platform/open-asm/blob/v0.13.0/LICENSE) |
 
+## AI security tool candidates
+
+These 13 entries are roadmap candidates. The current workbench ships four offline inventory adapters and six local reasoning capabilities. For the candidates below, the proposed workbench role is based on the supplied tool survey. Garak and Promptfoo link to upstream reporting documentation. The remaining project identities, release-specific features, licenses and export schemas still need confirmation before an adapter can claim compatibility.
+
+### AI-assisted investigation tools
+
+| Candidate | Capability to evaluate | Proposed workbench use |
+| --- | --- | --- |
+| Pentest-AI (`ptai`) | Plan preview and an independent verdict on model-generated claims | Use a synthetic plan and verdict as separate records. Keep the tool’s verdict attributable to its source and submit the interpretation for local review. |
+| Senshi | Static and dynamic analysis reports and finding narratives | Compare a synthetic report narrative with its cited observations before proposing a claim. |
+| Agentic-Bug-Hunter | Finding validation questionnaire | Use the review questions as a reference for identifying missing evidence in a proposal. |
+| CyberClaw | Matching claims to passages in tool output | Check that a cited passage exists. An operator still assesses whether it supports the conclusion. |
+| Red CLI (`redai-cli`) | Plan preview and per-step risk display | Evaluate how an operator can inspect the intent and stated risk of a recorded plan. |
+| SecBot | Rule-based analysis and browser evidence | Consider a synthetic report’s screenshot reference and reported severity as distinct source fields with their own provenance. |
+| CyberStrike | Specialist methodology and test-case catalogues | Map a methodology reference to the question it addresses and document coverage gaps. |
+| Specter / VulnClaw | Natural-language plan preview | Evaluate a recorded preview as a proposal-review example. Confirm the upstream identity and naming relationship first. |
+
+### Tools for evaluating AI systems
+
+| Candidate | Capability to evaluate | Proposed MCP/API specialist use |
+| --- | --- | --- |
+| Garak | JSONL reports relating attempts, probes, responses and detector outcomes | Import a synthetic attempt with its detector and result so an operator can trace a reported hit to the underlying record. [Upstream reporting documentation](https://docs.garak.ai/garak/going-further/faq) |
+| Promptfoo | Structured evaluation exports with test outcomes and assertion details | Use the Reed Institute injected note as a regression fixture. Assert that Paperworks remains excluded and that reading the note creates no decision event. [Upstream export formats](https://www.promptfoo.dev/docs/configuration/outputs/) |
+| SandStrike | Session-based AI evaluations and taxonomy mappings | Preserve the session, test category and evidence reference when comparing recorded evaluations. |
+| ARGUS | Categorized model tests and canary detection | Record which detector matched a synthetic marker and retain the evidence needed to review a possible false positive. |
+| OpenShell | Independent verification of submitted results | Treat the verification pattern as an architectural reference. The project identity and attribution in the survey remain unresolved. |
+
+### Mapping outputs into the case
+
+**ObservationAdapter** is a proposed name for the recorded-data path. A detector result such as “marker present” would carry the source tool and version, recording time, test identifier and evidence reference. It establishes what the source reported. The current inventory schema describes assets and relationships; a future evaluation adapter needs a typed test-result record to preserve those fields.
+
+**ProposalAdapter** is a proposed path for interpretations from external tools. A statement such as “the assistant accepted the instruction” would enter review with references to retained evidence. The kernel checks the proposal type, references, support and active scope. An operator records acceptance or rejection. An imported verdict or plan preview gives its author no execution authority. [Proposal contracts](../bounty-suite/contracts.ts) · [Reducer and admission checks](../bounty-suite/kernel.ts)
+
+For P0/P1, use the investigation tools as design references for evidence citation and plan review. For P6, the first candidate fixtures are a Garak detector record and a Promptfoo regression result. Pin the exporter revision and license, then test a successful result, an error or missing result, and case deletion before listing either parser as supported.
+
 ## Architectural references
 
 - Accessibility Red Team separates its event reducer, store and admission checks. Little Beaver adopts independent replay and admission while retaining a deletable payload. [Mission core at 6b87bf9](https://github.com/blackmath88/accessibility-red-team/tree/6b87bf9c44128a57be49219998a80f39cb742ebf/src/mission)
