@@ -41,6 +41,9 @@ export function explore(state: Case, at: number) {
     ),
     proposals: state.proposals.map((proposal) => ({
       proposal,
+      submittedBy: Object.hasOwn(state.proposalSources, proposal.id)
+        ? state.proposalSources[proposal.id]
+        : null,
       decision: state.decisions.find((d) => d.proposalId === proposal.id) ?? null,
     })),
     questions: draft.questions,

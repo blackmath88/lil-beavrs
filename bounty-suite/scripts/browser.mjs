@@ -79,6 +79,17 @@ try {
   if (screenshots) await page.screenshot({ path: join(screenshots, "mobile.png"), fullPage: true });
   await page.reload();
   await expect(page.locator(".inspector")).toContainText("Was the reported public exposure");
+  await navigate("Capabilities");
+  await page.getByLabel("Source tool").selectOption("garak");
+  await page.getByLabel("Recorded subject").selectOption("catalog-api");
+  await page.getByLabel("Run ID", { exact: true }).fill("browser-fixture");
+  await page.getByLabel("Exporter version").fill("synthetic-1");
+  await page.getByLabel("Captured at (local)").fill("2026-12-01T14:00");
+  await page.getByLabel("Tool recording file").setInputFiles("specimens/tools/garak.jsonl");
+  await page.getByRole("button", { name: "Import tool recording" }).click();
+  await expect(page.locator("output")).toContainText("Tool recording imported");
+  await navigate("Evidence");
+  await expect(page.locator("table")).toContainText("2/3 passed");
   await navigate("Cases");
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete case…" }).click();

@@ -1,5 +1,7 @@
 import { Schema as S } from "effect";
 
+import { ToolResult, ToolStamp } from "./tool-contracts.ts";
+
 export const Name = S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,63}$/));
 const ProposalId = S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,65}$/));
 export const Role = S.Literals([
@@ -45,6 +47,7 @@ export const Reading = S.Struct({
   exposure: S.optionalKey(Exposure),
   hostname: S.optionalKey(Hostname),
   adapter: S.optionalKey(AdapterId),
+  toolResult: S.optionalKey(ToolResult),
 });
 export type Reading = typeof Reading.Type;
 // Transport inventory describes a service endpoint; an FQDN object carries no role assertion.
@@ -83,7 +86,11 @@ export type Proposal = typeof Proposal.Type;
 export const Event = S.Union([
   S.Struct({ type: S.Literal("open"), institution: Name, scope: Scope }),
   S.Struct({ type: S.Literal("import"), inventory: Inventory }),
-  S.Struct({ type: S.Literal("propose"), proposal: Proposal }),
+  S.Struct({
+    type: S.Literal("propose"),
+    proposal: Proposal,
+    submittedBy: S.optionalKey(ToolStamp),
+  }),
   S.Struct({
     type: S.Literal("review"),
     proposalId: ProposalId,

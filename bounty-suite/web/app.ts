@@ -217,6 +217,14 @@ function reviewRow(s: Snapshot, row: ReviewRow) {
     el("p", "statement", s.explanations[p.id]),
     el("p", "mono", p.id + " · " + p.evidence + " · uncertainty " + p.uncertainty),
   );
+  if (row.submittedBy)
+    block.append(
+      el(
+        "p",
+        "mono",
+        row.submittedBy.tool + " · " + row.submittedBy.version + " · run " + row.submittedBy.run,
+      ),
+    );
   if (row.decision) block.append(el("p", "", row.decision.operator + " · " + row.decision.reason));
   else {
     const why = el("input");
@@ -540,6 +548,79 @@ function importPanel(s: Snapshot) {
     submit,
   );
 }
+function toolPanel(s: Snapshot) {
+  const file = el("input");
+  file.type = "file";
+  file.accept = ".json,.jsonl";
+  file.setAttribute("aria-label", "Tool recording file");
+  const help = el("p", "quiet");
+  const tool = selectBox(
+    "Source tool",
+    s.toolAdapters.map((a) => [a.id, a.id] as const),
+    "garak",
+    update,
+  );
+  function update() {
+    const a = s.toolAdapters.find((a) => a.id === tool.value)!;
+    help.textContent = a.input + " → " + a.output;
+  }
+  update();
+  const asset = selectBox(
+    "Recorded subject",
+    s.explorer.assets.map((a) => [a.asset, title(a.asset)] as const),
+    s.explorer.assets[0].asset,
+  );
+  const fields = ["Run ID", "Exporter version", "Captured at (local)"].map((label) => {
+    const value = el("input");
+    value.setAttribute("aria-label", label);
+    value.placeholder = label;
+    return value;
+  });
+  fields[2].type = "datetime-local";
+  const submit = button(
+    "Import tool recording",
+    async () => {
+      const chosen = file.files?.[0],
+        observedAt = new Date(fields[2].value).getTime();
+      if (
+        !chosen ||
+        chosen.size > 256 * 1024 ||
+        !fields[0].value.trim() ||
+        !fields[1].value.trim() ||
+        !Number.isSafeInteger(observedAt)
+      ) {
+        message("Choose a synthetic file up to 256 KiB and complete its capture details.");
+        return;
+      }
+      try {
+        await act(
+          {
+            action: "tool-recording",
+            tool: tool.value,
+            capture: {
+              asset: asset.value,
+              run: fields[0].value.trim(),
+              version: fields[1].value.trim(),
+              observedAt,
+            },
+            contents: await chosen.text(),
+          },
+          "Tool recording imported.",
+        );
+      } catch (error) {
+        message(String(error));
+      }
+    },
+    "primary",
+  );
+  return sheet(
+    "AI tool recordings",
+    el("div", "btnrow", tool, asset),
+    help,
+    el("div", "btnrow", ...fields),
+    el("div", "btnrow", file, submit),
+  );
+}
 function pageBody(s: Snapshot, page: string): HTMLElement {
   const x = s.explorer,
     r = s.report;
@@ -677,6 +758,7 @@ function pageBody(s: Snapshot, page: string): HTMLElement {
         "div",
         "",
         importPanel(s),
+        toolPanel(s),
         sheet(
           "Reasoning capabilities",
           table(

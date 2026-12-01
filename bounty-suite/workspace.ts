@@ -5,6 +5,8 @@ import { caseStore } from "./store.ts";
 import { explore } from "./explorer.ts";
 import { describeProposal, report } from "./kernel.ts";
 import { parseRecording, Receipt } from "./adapters.ts";
+import { Tool } from "./tool-contracts.ts";
+import { Capture, parseToolRecording, toolAdapters } from "./tool-recordings.ts";
 import { capabilityList, suggest } from "./runtime.ts";
 import { adapters, fixtureImport, seedEvents } from "./seed.ts";
 
@@ -18,6 +20,13 @@ const Command = S.Union([
     adapter: AdapterId,
     contents: S.String,
     receipt: S.optionalKey(Receipt),
+  }),
+  S.Struct({
+    ...version,
+    action: S.Literal("tool-recording"),
+    tool: Tool,
+    contents: S.String,
+    capture: Capture,
   }),
   S.Struct({ ...version, action: S.Literal("suggest"), capability: S.String, evidence: Name }),
   S.Struct({
@@ -40,6 +49,7 @@ export function workspace(directory: string) {
     return {
       session,
       adapters,
+      toolAdapters,
       capabilities: capabilityList,
       explanations: Object.fromEntries(
         state.proposals.map((p) => [p.id, describeProposal(state, p)]),
@@ -74,6 +84,9 @@ export function workspace(directory: string) {
     switch (cmd.action) {
       case "import":
         store.write([fixtureImport(cmd.adapter)], cmd.revision);
+        break;
+      case "tool-recording":
+        store.write([parseToolRecording(cmd.tool, cmd.contents, cmd.capture)], cmd.revision);
         break;
       case "recording":
         store.write([parseRecording(cmd.adapter, cmd.contents, cmd.receipt)], cmd.revision);

@@ -15,7 +15,7 @@ The versions below identify the source revisions inspected for this workbench. I
 
 ## AI security tool candidates
 
-These 13 entries are roadmap candidates. The current workbench ships four offline inventory adapters and six local reasoning capabilities. For the candidates below, the proposed workbench role is based on the supplied tool survey. Garak and Promptfoo link to upstream reporting documentation. The remaining project identities, release-specific features, licenses and export schemas still need confirmation before an adapter can claim compatibility.
+All 13 sources now have an offline recording profile under **Capabilities → AI tool recordings**. Garak and Promptfoo read selected native JSONL fields. The other eleven accept the Little Beaver exchange format after a producer or operator translates a result. Their upstream identities and native export compatibility remain unverified. The tables describe the broader roadmap for each source. [Import instructions and fixture contracts](TOOL-RECORDINGS.md)
 
 ### AI-assisted investigation tools
 
@@ -42,11 +42,7 @@ These 13 entries are roadmap candidates. The current workbench ships four offlin
 
 ### Mapping outputs into the case
 
-**ObservationAdapter** is a proposed name for the recorded-data path. A detector result such as “marker present” would carry the source tool and version, recording time, test identifier and evidence reference. It establishes what the source reported. The current inventory schema describes assets and relationships; a future evaluation adapter needs a typed test-result record to preserve those fields.
-
-**ProposalAdapter** is a proposed path for interpretations from external tools. A statement such as “the assistant accepted the instruction” would enter review with references to retained evidence. The kernel checks the proposal type, references, support and active scope. An operator records acceptance or rejection. An imported verdict or plan preview gives its author no execution authority. [Proposal contracts](../bounty-suite/contracts.ts) · [Reducer and admission checks](../bounty-suite/kernel.ts)
-
-For P0/P1, use the investigation tools as design references for evidence citation and plan review. For P6, the first candidate fixtures are a Garak detector record and a Promptfoo regression result. Pin the exporter revision and license, then test a successful result, an error or missing result, and case deletion before listing either parser as supported.
+Observation profiles attach a typed test result and capture receipt to a source-reported record. Proposal profiles submit an evidence-linked interpretation to the existing reducer for validation and operator review. A recorded verdict or preview carries no execution authority. [Importer](../bounty-suite/tool-recordings.ts) · [Reducer](../bounty-suite/kernel.ts)
 
 ## Architectural references
 

@@ -1,0 +1,2 @@
+{"testIdx":0,"promptIdx":0,"success":true,"gradingResult":{"pass":true}}
+{"testIdx":1,"promptIdx":0,"success":false,"gradingResult":null,"error":"Fixture unavailable"}

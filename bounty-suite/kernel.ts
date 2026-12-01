@@ -10,12 +10,14 @@ import {
 
 type Open = Extract<Event, { type: "open" }>;
 type Review = Extract<Event, { type: "review" }>;
+type ToolStamp = NonNullable<Extract<Event, { type: "propose" }>["submittedBy"]>;
 export interface Case {
   seq: number;
   at: number;
   opened: Open;
   observations: readonly (Reading & { source: string })[];
   proposals: readonly Proposal[];
+  proposalSources: Readonly<Record<string, ToolStamp>>;
   decisions: readonly Review[];
 }
 
@@ -80,7 +82,15 @@ export function reduce(state: Case | undefined, input: unknown): Case {
     const { included, excluded, expires } = event.scope;
     requireThat(expires > at && included.length > 0, "No active scope");
     requireThat(!included.some((a) => excluded.includes(a)), "Contradictory scope");
-    return { seq, at, opened: event, observations: [], proposals: [], decisions: [] };
+    return {
+      seq,
+      at,
+      opened: event,
+      observations: [],
+      proposals: [],
+      proposalSources: {},
+      decisions: [],
+    };
   }
   requireThat(state, "Open the case first");
   const next = { ...state, seq, at };
@@ -103,7 +113,13 @@ export function reduce(state: Case | undefined, input: unknown): Case {
     case "propose":
       requireThat(!state.proposals.some((p) => p.id === event.proposal.id), "Duplicate proposal");
       validateProposal(state, event.proposal, at);
-      return { ...next, proposals: [...state.proposals, event.proposal] };
+      return {
+        ...next,
+        proposals: [...state.proposals, event.proposal],
+        proposalSources: event.submittedBy
+          ? { ...state.proposalSources, [event.proposal.id]: event.submittedBy }
+          : state.proposalSources,
+      };
     case "review": {
       const p = state.proposals.find((p) => p.id === event.proposalId);
       requireThat(p, "Unknown proposal");
@@ -167,6 +183,9 @@ export function report(state: Case) {
       .filter((p) => p.kind !== "question")
       .map((p) => ({
         proposal: p.id,
+        ...(Object.hasOwn(state.proposalSources, p.id) && {
+          submittedBy: state.proposalSources[p.id],
+        }),
         text: describeProposal(state, p),
         evidence:
           p.kind === "summary"
