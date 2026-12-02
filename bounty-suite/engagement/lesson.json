@@ -1,0 +1,23 @@
+{
+  "schema": "beaver-engagement/v1",
+  "id": "reed-lesson",
+  "institution": "reed-institute",
+  "revision": 1,
+  "status": "authorized",
+  "source": "synthetic-reed-charter",
+  "validFrom": 0,
+  "validUntil": 4102444800000,
+  "included": ["bookroom"],
+  "excluded": ["paperworks"],
+  "operations": ["import", "reason", "propose", "review", "export"],
+  "mode": "offline-synthetic",
+  "data": {
+    "classification": "synthetic",
+    "transfer": "none"
+  },
+  "retention": {
+    "unit": "whole-case",
+    "until": "operator-erasure"
+  },
+  "providers": ["mock"]
+}

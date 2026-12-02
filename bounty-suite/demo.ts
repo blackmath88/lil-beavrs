@@ -1,3 +1,5 @@
+import { previewCapability } from "./registry.ts";
+import { decisionContext } from "./engagement.ts";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync, rmdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,6 +15,13 @@ const store = caseStore(directory);
 try {
   store.append(openReedCase(Date.now() + 60_000));
   const inventory = store.append(reedInventory());
+  const preview = previewCapability(
+    inventory,
+    { capability: "question-generator", subject: "paperworks" },
+    Date.now(),
+  );
+  assert.equal(preview.allowed, false);
+  console.log("Admission preview for excluded publisher:", preview.reason);
   let live = inventory;
   for (const [provider, evidence, verdict] of [
     [undefined, "reed-b", "accept"],
@@ -20,9 +29,10 @@ try {
     [fixtureClassifier, "reed-b", "reject"],
   ] as const) {
     const event = Effect.runSync(reason(live, evidence, Date.now(), provider));
-    store.append(event);
+    live = store.append(event);
     live = store.append({
       type: "review",
+      context: decisionContext(live),
       proposalId: event.proposal.id,
       operator: "fixture-reviewer",
       verdict,

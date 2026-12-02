@@ -40,8 +40,19 @@ test("operator workflow reopens evidence, keeps review separate and deletes the 
   assert.equal(snapshot.questions.length, 0);
   assert.equal(snapshot.proposals[0].decision, null);
   assert.notEqual(invoke("review", "q-reed-b", "accept", "operator").status, 0);
-  run("review", "q-reed-b", "accept", "operator", "Confirm disputed role");
-  run("review", "c-reed-a", "reject", "operator", "Await clarification");
+  run("review", snapshot.reviewToken, "q-reed-b", "accept", "operator", "Confirm disputed role");
+  assert.notEqual(
+    invoke("review", snapshot.reviewToken, "c-reed-a", "reject", "operator", "stale").status,
+    0,
+  );
+  run(
+    "review",
+    JSON.parse(run("inspect")).reviewToken,
+    "c-reed-a",
+    "reject",
+    "operator",
+    "Await clarification",
+  );
   const replay = JSON.parse(run("replay"));
   assert.equal(replay.questions[0].evidence, "reed-b");
   assert.deepEqual(replay.inferred, []);
@@ -57,4 +68,13 @@ test("operator workflow reopens evidence, keeps review separate and deletes the 
   assert.deepEqual(readdirSync(directory), []);
   run("init");
   assert.equal(JSON.parse(run("replay")).revision, 1);
+  run("import");
+  run("propose", "question", "reed-b");
+  run("propose", "classify", "reed-a");
+  assert.equal(JSON.parse(run("replay")).revision, snapshot.revision);
+  assert.match(
+    invoke("review", snapshot.reviewToken, "q-reed-b", "accept", "operator", "stale generation")
+      .stderr,
+    /Stale review token/,
+  );
 });

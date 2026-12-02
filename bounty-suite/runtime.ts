@@ -1,3 +1,5 @@
+import { routeMock } from "./routing.ts";
+import { decisionContext } from "./engagement.ts";
 import { Effect, Schema } from "effect";
 import {
   assertsRole,
@@ -155,18 +157,23 @@ function project(state: Case, capability: Capability, evidence: string, at: numb
   });
 }
 
-export function suggest(
+export function suggest(state: Case, capability: string, evidence: string, at: number) {
+  return suggestWithLocalMock(state, capability, evidence, at, mockProvider);
+}
+// Trusted host test seam. Stored data and application commands cannot register implementations.
+export function suggestWithLocalMock(
   state: Case,
   capability: string,
   evidence: string,
   at: number,
-  provider: ReasoningProvider = mockProvider,
+  provider: ReasoningProvider,
 ): Extract<Event, { type: "propose" }> {
   const metadata = capabilityList.find((c) => c.id === capability);
   if (!metadata) throw new Error("Unknown reasoning capability.");
   const input = project(state, metadata.id, evidence, at);
+  const selectedProvider = routeMock(state, at, { mock: provider });
   const proposal = Effect.runSync(
-    provider
+    selectedProvider
       .propose(input)
       .pipe(Effect.flatMap((raw) => Schema.decodeUnknownEffect(Proposal)(raw, strict))),
   );
@@ -188,5 +195,5 @@ export function suggest(
   if (proposal.kind === "contradiction" && !supplied.has(proposal.otherEvidence))
     throw new Error("Contradiction exceeds the projection.");
   validateProposal(state, proposal, at);
-  return { type: "propose", proposal };
+  return { type: "propose", context: decisionContext(state), proposal };
 }
