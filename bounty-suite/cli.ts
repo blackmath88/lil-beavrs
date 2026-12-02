@@ -41,7 +41,7 @@ function run([command, ...args]: string[]) {
     const invalid = store.recovery();
     if (invalid) return invalid;
   }
-  const state = store.read();
+  const { state, identity } = store.history();
   if (!state) throw new Error("No open case. Run init first.");
   const generation = state.opened.authority?.generation;
   const reviewToken = generation ? generation + ":" + state.seq : null;
@@ -65,7 +65,7 @@ function run([command, ...args]: string[]) {
     case "import":
       if (!args.length)
         return {
-          observations: store.write([reedInventory()], state.seq, generation).observations.length,
+          observations: store.write([reedInventory()], state.seq, identity).observations.length,
         };
       break;
     case "propose": {
@@ -74,7 +74,7 @@ function run([command, ...args]: string[]) {
       const event = Effect.runSync(
         reason(state, evidence, Date.now(), kind === "classify" ? fixtureClassifier : undefined),
       );
-      store.write([event], state.seq, generation);
+      store.write([event], state.seq, identity);
       return event.proposal;
     }
     case "review": {
@@ -90,14 +90,14 @@ function run([command, ...args]: string[]) {
         operator,
         reason: words.join(" "),
       } as const;
-      store.write([event], state.seq, generation);
+      store.write([event], state.seq, identity);
       return event;
     }
     case "replay":
       if (!args.length) return report(state);
       break;
     case "export":
-      if (!args.length) return { draft: store.exportDraft(state.seq, generation) };
+      if (!args.length) return { draft: store.exportDraft(state.seq, identity) };
       break;
   }
   throw new Error(usage);
