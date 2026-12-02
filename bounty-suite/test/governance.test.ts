@@ -67,8 +67,19 @@ test("unbound historical journal is inspectable and erasable but cannot authoriz
     () => suggest(store.read()!, "question-generator", "reed-a", 2),
     /Missing engagement/,
   );
-  store.erase();
+  const receipt = store.history().identity!;
+  const seq = entries.length;
+  const replacement = entries.map(entry => ({ ...entry, at: 2 }));
+  writeFileSync(join(d, "journal.json"), JSON.stringify(replacement));
+  assert.throws(() => store.erase(seq, receipt), /generation/);
+  store.erase(seq, store.history().identity!);
   assert.deepEqual(readdirSync(d), []);
+  store.append(e);
+  store.append(reedInventory());
+  assert.throws(() => store.erase(seq, receipt), /generation/);
+  assert.throws(() => store.exportDraft(seq, receipt), /changed/);
+  assert.throws(() => store.write([reedInventory()], seq, receipt), /generation/);
+  assert.equal(store.read()?.seq, seq);
 });
 test("replay uses event time while live admission uses the current clock; copied decisions cannot cross cases", (t) => {
   let now = 1;

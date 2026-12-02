@@ -1,6 +1,5 @@
 import { registry, requireCapability, previewCapability, PreviewRequest } from "./registry.ts";
 import { decisionContext, admission } from "./engagement.ts";
-import { randomUUID } from "node:crypto";
 import { Schema as S } from "effect";
 import { strict, Name, AdapterId } from "./contracts.ts";
 import { caseStore } from "./store.ts";
@@ -48,12 +47,11 @@ const Command = S.Union([
 ]);
 export function workspace(directory: string) {
   const store = caseStore(directory);
-  let session = randomUUID();
   function snapshot() {
-    const { state, entries } = store.history();
+    const { state, entries, identity } = store.history();
     if (!state) return null;
     return {
-      session: state.opened.authority?.generation ?? session,
+      session: identity!,
       authority: {
         binding: state.opened.authority ?? null,
         available: registry.map((item) => ({
@@ -88,17 +86,16 @@ export function workspace(directory: string) {
     const cmd = S.decodeUnknownSync(Command)(input, strict);
     if (cmd.action === "open") {
       store.write(seedEvents(Date.now(), cmd.profile), 0);
-      session = randomUUID();
       return snapshot();
     }
-    const state = store.read();
+    const { state, identity } = store.history();
     if (
       !state ||
       cmd.revision !== state.seq ||
-      cmd.session !== (state.opened.authority?.generation ?? session)
+      cmd.session !== identity
     )
       throw new Error("Case changed. Refresh and try again.");
-    const generation = state.opened.authority?.generation;
+    const generation = cmd.session;
     switch (cmd.action) {
       case "import":
         requireCapability(state, cmd.adapter, Date.now());
@@ -156,7 +153,6 @@ export function workspace(directory: string) {
         break;
       case "delete":
         store.erase(cmd.revision, generation);
-        session = randomUUID();
         break;
     }
     return snapshot();
@@ -164,11 +160,11 @@ export function workspace(directory: string) {
   const query = S.Struct({ ...version, request: PreviewRequest });
   function preview(input: unknown) {
     const q = S.decodeUnknownSync(query)(input, strict);
-    const state = store.read();
+    const { state, identity } = store.history();
     if (
       !state ||
       q.revision !== state.seq ||
-      q.session !== (state.opened.authority?.generation ?? session)
+      q.session !== identity
     )
       throw new Error("Case changed");
     return previewCapability(state, q.request, Date.now());
@@ -176,7 +172,6 @@ export function workspace(directory: string) {
   const eraseInvalid = (input: unknown) => {
     const { token } = S.decodeUnknownSync(S.Struct({ token: S.String }))(input, strict);
     store.eraseInvalid(token);
-    session = randomUUID();
   };
   return { snapshot, apply, preview, recovery: store.recovery, eraseInvalid };
 }

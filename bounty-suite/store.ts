@@ -35,6 +35,12 @@ export function caseStore(directory: string, clock: () => number = Date.now) {
       strict,
     );
   }
+  function identity(entries: ReadonlyArray<typeof Entry.Type>) {
+    const first = entries[0]?.event;
+    if (first?.type !== "open") return undefined;
+    return first.authority?.generation ??
+      "legacy-" + createHash("sha256").update(JSON.stringify(entries)).digest("hex");
+  }
   function replace(path: string, data: unknown) {
     writeFileSync(staging, JSON.stringify(data, null, 2), { mode: 0o600, flush: true });
     renameSync(staging, path);
@@ -45,7 +51,7 @@ export function caseStore(directory: string, clock: () => number = Date.now) {
       if (expected !== undefined && entries.length !== expected)
         throw new Error("Case revision changed");
       let state = replay(entries);
-      if (generation && generation !== state?.opened.authority?.generation)
+      if (generation !== undefined && generation !== identity(entries))
         throw new Error("Case generation changed");
       for (const requested of events) {
         if (requested.type === "open") Schema.decodeUnknownSync(Event)(requested, strict);
@@ -91,17 +97,18 @@ export function caseStore(directory: string, clock: () => number = Date.now) {
     history: () =>
       locked(() => {
         const entries = load();
-        return { state: replay(entries), entries };
+        return { state: replay(entries), entries, identity: identity(entries) };
       }),
     write,
     append: (event: Event) => write([event]),
     exportDraft: (expected?: number, generation?: string) =>
       locked(() => {
-        const state = replay(load());
+        const entries = load();
+        const state = replay(entries);
         if (!state) throw new Error("No case");
         if (
           (expected !== undefined && state.seq !== expected) ||
-          (generation && state.opened.authority?.generation !== generation)
+          (generation !== undefined && identity(entries) !== generation)
         )
           throw new Error("Case changed");
         requireAdmission(state.opened, "export", clock());
@@ -110,7 +117,7 @@ export function caseStore(directory: string, clock: () => number = Date.now) {
       }),
     erase: (expected?: number, generation?: string) =>
       locked(() => {
-        if (generation && replay(load())?.opened.authority?.generation !== generation)
+        if (generation !== undefined && identity(load()) !== generation)
           throw new Error("Case generation changed");
         if (expected !== undefined && load().length !== expected)
           throw new Error("Case revision changed");
