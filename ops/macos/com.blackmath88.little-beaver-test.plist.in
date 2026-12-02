@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>com.blackmath88.little-beaver-test</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__SERVICE_OWNER_HOME__/Library/Application Support/LittleBeaverTest/beaverctl</string>
+		<string>run</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>5</integer>
+	<key>Umask</key>
+	<integer>63</integer>
+	<key>WorkingDirectory</key>
+	<string>__SERVICE_OWNER_HOME__/Library/Application Support/LittleBeaverTest/data</string>
+</dict>
+</plist>
