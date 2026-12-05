@@ -4,16 +4,21 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "demo": "node --import ./parent-effect.hooks.mjs demo.ts",
+    "test:parent": "node --import ./parent-effect.hooks.mjs --test ../../bounty-suite/test/case.test.ts ../../bounty-suite/test/runtime.test.ts ../../bounty-suite/test/routing.test.ts"
   },
   "dependencies": {
-    "effect": "4.2.0",
+    "@alchemy.run/ai": "2.0.0-beta.88",
+    "@alchemy.run/domain": "2.0.0-beta.88",
     "alchemy": "2.0.0-beta.88",
-    "@alchemy.run/ai": "2.0.0-beta.88"
+    "effect": "4.2.0",
+    "effect-parent": "npm:effect@4.1.4"
   },
   "devDependencies": {
     "@types/node": "24.19.2",
     "typescript": "7.1.0-beta",
+    "vite": "^8.4.1",
     "vitest": "5.0.4"
   },
   "engines": {
