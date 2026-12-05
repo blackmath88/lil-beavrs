@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    // The parent project (../../bounty-suite) imports bare `effect`; resolve it
+    // to the version its lockfile pins. The experiment imports `effect/<Module>`
+    // subpaths, which stay on effect 4.2.0.
+    "paths": {
+      "effect": ["./node_modules/effect-parent/dist/index.d.ts"]
+    }
+  },
+  "include": ["*.ts"]
+}
