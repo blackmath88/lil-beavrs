@@ -1,0 +1,22 @@
+{
+  "name": "alchemy-case-process",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "effect": "4.2.0",
+    "alchemy": "2.0.0-beta.88",
+    "@alchemy.run/ai": "2.0.0-beta.88"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.1.0-beta",
+    "vitest": "5.0.4"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
